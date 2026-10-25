@@ -35,6 +35,10 @@ export default function MobileDrawerSelect({
 }) {
   const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
+  const [inDialog, setInDialog] = useState(false);
+  const probeRef = (el) => {
+    if (el && el.closest('[role="dialog"]') && !inDialog) setInDialog(true);
+  };
   useBackClose(open, () => setOpen(false));
 
   // If children passed (SelectItem), build options list from them
@@ -42,9 +46,11 @@ export default function MobileDrawerSelect({
 
   const selectedLabel = items.find(o => o.value === value)?.label || placeholder || '';
 
-  if (!isMobile) {
-    // Desktop: render standard shadcn Select
+  if (!isMobile || inDialog) {
+    // Desktop, or inside a dialog where a drawer would be blocked: standard shadcn Select
     return (
+      <>
+      <span ref={probeRef} hidden />
       <Select value={value} onValueChange={onValueChange} disabled={disabled}>
         <SelectTrigger className={triggerClassName}>
           <SelectValue placeholder={placeholder} />
@@ -55,12 +61,14 @@ export default function MobileDrawerSelect({
           ))}
         </SelectContent>
       </Select>
+      </>
     );
   }
 
   // Mobile: vaul Drawer bottom sheet
   return (
     <Drawer.Root open={open} onOpenChange={setOpen}>
+      <span ref={probeRef} hidden />
       <Drawer.Trigger asChild>
         <button
           disabled={disabled}
