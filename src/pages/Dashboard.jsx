@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/button';
 import usePullToRefresh from '@/hooks/usePullToRefresh';
 import PullRefreshIndicator from '@/components/PullRefreshIndicator';
 import { useAuth } from '@/lib/AuthContext';
+import { showDueMonths } from '@/utils/dueMonths';
 
 
 const MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -425,7 +426,7 @@ export default function Dashboard() {
               </div>
               <div className="space-y-0.5">
                 <p className="text-xs text-muted-foreground">{isAr ? 'مستحق لشهر' : 'Due Month'}</p>
-                <p className="font-medium">{viewPayment.due_months || '-'}</p>
+                <p className="font-medium">{showDueMonths(viewPayment.due_months, isAr) || '-'}</p>
               </div>
               {viewPayment.notes && (
                 <div className="space-y-0.5 col-span-2">

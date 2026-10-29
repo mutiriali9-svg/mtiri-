@@ -4,6 +4,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { useLang } from '@/lib/LanguageContext';
 import { CreditCard, X, Calendar, Hash, Building2, User, Image, FileText, ChevronRight, ChevronLeft } from 'lucide-react';
 import useBackClose from '@/hooks/useBackClose';
+import { showDueMonths } from '@/utils/dueMonths';
 
 const paymentMethodLabels = {
   cash: { ar: 'نقداً', en: 'Cash' },
@@ -59,7 +60,7 @@ function PaymentDetailModal({ payment, onClose }) {
             {payment.unit_number && <Row icon={<Building2 size={14} />} label={isAr ? 'رقم الوحدة' : 'Unit No.'} value={payment.unit_number} />}
             {payment.payment_date && <Row icon={<Calendar size={14} />} label={isAr ? 'تاريخ الدفع' : 'Payment Date'} value={new Date(payment.payment_date).toLocaleDateString(locale)} />}
             {payment.due_date && <Row icon={<Calendar size={14} />} label={isAr ? 'تاريخ الاستحقاق' : 'Due Date'} value={new Date(payment.due_date).toLocaleDateString(locale)} />}
-            {payment.due_months && <Row icon={<FileText size={14} />} label={isAr ? 'مستحق لشهر/أشهر' : 'Due Month(s)'} value={payment.due_months} />}
+            {payment.due_months && <Row icon={<FileText size={14} />} label={isAr ? 'مستحق لشهر/أشهر' : 'Due Month(s)'} value={showDueMonths(payment.due_months, isAr)} />}
             {payment.payment_method && <Row icon={<CreditCard size={14} />} label={isAr ? 'طريقة الدفع' : 'Payment Method'} value={paymentMethodLabels[payment.payment_method]?.[lang] || payment.payment_method} />}
             {payment.receipt_number && <Row icon={<Hash size={14} />} label={isAr ? 'رقم الإيصال' : 'Receipt No.'} value={payment.receipt_number} />}
             {payment.status && (
@@ -186,7 +187,7 @@ export default function MyPayments() {
                     </p>
                     <p className="text-xs text-muted-foreground mt-0.5">
                       {p.payment_date ? new Date(p.payment_date).toLocaleDateString(locale) : ''}
-                      {p.due_months ? ` · ${p.due_months}` : ''}
+                      {p.due_months ? ` · ${showDueMonths(p.due_months, isAr)}` : ''}
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">

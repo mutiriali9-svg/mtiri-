@@ -5,6 +5,7 @@ import { useLang } from '@/lib/LanguageContext';
 import { Bell, CreditCard, Receipt, X, Image, FileText, Calendar, Hash, Building2, User, ShieldCheck, RotateCcw, MinusCircle } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { showDueMonths } from '@/utils/dueMonths';
 
 const categoryLabels = {
   ar: { maintenance: 'صيانة', salary: 'رواتب', utilities: 'مرافق', equipment: 'معدات', cleaning: 'نظافة', admin: 'إدارة', marketing: 'تسويق', insurance: 'تأمين', savings: 'ادخار', other: 'أخرى' },
@@ -188,7 +189,7 @@ export default function Notifications() {
                         {item.tenant_name && <Row icon={<User size={13}/>} label={isAr ? 'المستأجر' : 'Tenant'} value={item.tenant_name} />}
                         {item.unit_number && <Row icon={<Building2 size={13}/>} label={isAr ? 'رقم الوحدة' : 'Unit'} value={item.unit_number} />}
                         {item.payment_date && <Row icon={<Calendar size={13}/>} label={isAr ? 'تاريخ الدفع' : 'Payment Date'} value={new Date(item.payment_date).toLocaleDateString()} />}
-                        {item.due_months && <Row icon={<FileText size={13}/>} label={isAr ? 'مستحق لشهر' : 'Due Months'} value={item.due_months} />}
+                        {item.due_months && <Row icon={<FileText size={13}/>} label={isAr ? 'مستحق لشهر' : 'Due Months'} value={showDueMonths(item.due_months, isAr)} />}
                         {item.payment_method && <Row icon={<CreditCard size={13}/>} label={isAr ? 'طريقة الدفع' : 'Method'} value={payLabels[item.payment_method] || item.payment_method} />}
                         {item.receipt_number && <Row icon={<Hash size={13}/>} label={isAr ? 'رقم الإيصال' : 'Receipt No.'} value={item.receipt_number} />}
                         {item.notes && <Row icon={<FileText size={13}/>} label={isAr ? 'ملاحظات' : 'Notes'} value={item.notes} />}

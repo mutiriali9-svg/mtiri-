@@ -19,6 +19,7 @@ import {
   PAY_METHODS, methodLabel, propLabel, depositBalance, isCheque, fmtNum,
   DEDUCTION_DESTINATIONS, destLabel, destColor,
 } from '@/utils/settlementCalc';
+import { showDueMonths } from '@/utils/dueMonths';
 
 const DEDUCT_RED = '#E63946';
 const moveColor = (dest) => (dest === 'tenant_return' ? destColor(dest) : DEDUCT_RED);
@@ -709,7 +710,7 @@ export default function Deposits() {
                       </span>
                       {x.due_months && (
                         <span className="block text-[11px] mt-0.5" style={{ color: '#94A3B8' }}>
-                          {t('شهر', 'month')} {x.due_months}
+                          {t('شهر', 'month')} {showDueMonths(x.due_months, isAr)}
                         </span>
                       )}
                     </td>
@@ -1017,7 +1018,7 @@ export default function Deposits() {
                     { label: t('المستأجر', 'Tenant'), value: dedView.tenant_name },
                     { label: t('التاريخ', 'Date'), value: dedView.deduction_date, raw: true },
                     { label: t('السبب', 'Reason'), value: dedView.reason },
-                    { label: t('الشهر المستحق', 'Due month'), value: dedView.due_months },
+                    { label: t('الشهر المستحق', 'Due month'), value: showDueMonths(dedView.due_months, isAr) },
                     { label: t('الطريقة', 'Method'), value: methodLabel(dedView.method, isAr) },
                     { label: t('ملاحظات', 'Notes'), value: dedView.notes },
                   ].filter(r => r.value).map(r => (

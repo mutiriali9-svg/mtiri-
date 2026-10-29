@@ -105,3 +105,9 @@ export function suggestDueMonths(history, unitNumber, excludeId = null) {
 
 export const coveredMonths = (history, unitNumber, excludeId = null) =>
   new Set(trackedMonths(history, unitNumber, excludeId).flatMap(x => x.months));
+
+export function showDueMonths(text, ar = true) {
+  const parsed = parseDueMonths(text);
+  if (!parsed.months.length) return String(text || '').trim();
+  return formatDueMonths(parsed, ar);
+}

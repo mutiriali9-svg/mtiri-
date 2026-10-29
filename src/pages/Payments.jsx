@@ -15,6 +15,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { addMonths, format, parseISO } from 'date-fns';
 import { logActivity, getChangeSummary } from '@/utils/activityLogger';
 import { PAYMENT_PLANS, getNextDateFromPlan, getAccrued, applyAlertPayment } from '@/utils/alertAccrual';
+import { showDueMonths } from '@/utils/dueMonths';
 
 const getNextAlertDate = (dateStr, plan) => getNextDateFromPlan(dateStr, plan);
 
@@ -327,7 +328,7 @@ export default function Payments() {
                       {(p.amount || 0).toLocaleString()} <span className="text-xs font-normal text-muted-foreground">AED</span>
                     </td>
                     <td className="py-3 px-4 text-muted-foreground text-xs">{p.payment_date}</td>
-                    <td className="py-3 px-4 text-muted-foreground text-xs">{p.due_months || '-'}</td>
+                    <td className="py-3 px-4 text-muted-foreground text-xs">{showDueMonths(p.due_months, isAr) || '-'}</td>
                     <td className="py-3 px-4 text-xs text-muted-foreground">{methodLabels[p.payment_method] || '-'}</td>
                     <td className="py-3 px-4">
                       <span className="px-2.5 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: sc.bg, color: sc.color }}>{sc.label}</span>
@@ -374,7 +375,7 @@ export default function Payments() {
                   </div>
                   <div className="flex items-center gap-3 mt-0.5">
                     <span className="text-xs text-muted-foreground">{p.payment_date}</span>
-                    <span className="text-xs text-muted-foreground">{p.due_months || ''}</span>
+                    <span className="text-xs text-muted-foreground">{showDueMonths(p.due_months, isAr) || ''}</span>
                   </div>
                   <div className="flex items-center gap-2 mt-1.5">
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0" style={{ backgroundColor: sc.bg, color: sc.color }}>{sc.label}</span>
@@ -416,7 +417,7 @@ export default function Payments() {
                   <div className="space-y-0.5"><p className="text-xs text-muted-foreground">{isAr ? 'المبلغ' : 'Amount'}</p><p className="font-bold text-lg" style={{ color: '#2A9D8F' }}>{(viewItem.amount || 0).toLocaleString()} AED</p></div>
                   <div className="space-y-0.5"><p className="text-xs text-muted-foreground">{isAr ? 'الحالة' : 'Status'}</p><span className="px-2.5 py-1 rounded-full text-xs font-semibold inline-block" style={{ backgroundColor: sc.bg, color: sc.color }}>{sc.label}</span></div>
                   <div className="space-y-0.5"><p className="text-xs text-muted-foreground">{isAr ? 'تاريخ الدفع' : 'Payment Date'}</p><p className="font-medium">{viewItem.payment_date || '-'}</p></div>
-                  <div className="space-y-0.5"><p className="text-xs text-muted-foreground">{isAr ? 'مستحق لشهر' : 'Due Month'}</p><p className="font-medium">{viewItem.due_months || '-'}</p></div>
+                  <div className="space-y-0.5"><p className="text-xs text-muted-foreground">{isAr ? 'مستحق لشهر' : 'Due Month'}</p><p className="font-medium">{showDueMonths(viewItem.due_months, isAr) || '-'}</p></div>
                   <div className="space-y-0.5"><p className="text-xs text-muted-foreground">{isAr ? 'طريقة الدفع' : 'Payment Method'}</p><p className="font-medium">{methodLabels[viewItem.payment_method] || '-'}</p></div>
                   <div className="space-y-0.5"><p className="text-xs text-muted-foreground">{isAr ? 'رقم الإيصال' : 'Receipt No.'}</p><p className="font-medium">{viewItem.receipt_number || '-'}</p></div>
                   {viewItem.notes && <div className="col-span-2 space-y-0.5"><p className="text-xs text-muted-foreground">{isAr ? 'ملاحظات' : 'Notes'}</p><p className="font-medium">{viewItem.notes}</p></div>}

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useLang } from '@/lib/LanguageContext';
+import { showDueMonths } from '@/utils/dueMonths';
 
 const statusColors = {
   pending: 'bg-amber-100 text-amber-700',
@@ -173,7 +174,7 @@ export default function PendingApprovals() {
                 [isAr ? 'المبلغ' : 'Amount', `${(selected.data?.amount || 0).toLocaleString(numLocale)} ${isAr ? 'درهم' : 'AED'}`],
                 [isAr ? 'تاريخ الدفع' : 'Payment Date', selected.data?.payment_date],
                 [isAr ? 'طريقة الدفع' : 'Payment Method', paymentMethodLabel[selected.data?.payment_method]?.[lang] || selected.data?.payment_method],
-                [isAr ? 'مستحق لشهر/أشهر' : 'Due Month(s)', selected.data?.due_months],
+                [isAr ? 'مستحق لشهر/أشهر' : 'Due Month(s)', showDueMonths(selected.data?.due_months, isAr)],
                 [isAr ? 'رقم الإيصال' : 'Receipt No.', selected.data?.receipt_number],
                 [isAr ? 'ملاحظات' : 'Notes', selected.data?.notes],
                 [isAr ? 'مُدخل بواسطة' : 'Submitted By', selected.submitted_by_name],

@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/components/ui/use-toast';
+import { showDueMonths } from '@/utils/dueMonths';
 
 const emptyPayment = {
   tenant_name: '', unit_number: '', amount: '', payment_date: '',
@@ -243,7 +244,7 @@ export default function RePayments() {
                     <td className="py-3 px-4 text-muted-foreground">{p.unit_number || '-'}</td>
                     <td className="py-3 px-4 font-bold text-lg" style={{ color: '#2A9D8F' }}>{(p.amount || 0).toLocaleString()} <span className="text-xs font-normal text-muted-foreground">AED</span></td>
                     <td className="py-3 px-4 text-muted-foreground text-xs">{p.payment_date}</td>
-                    <td className="py-3 px-4 text-muted-foreground text-xs">{p.due_months || '-'}</td>
+                    <td className="py-3 px-4 text-muted-foreground text-xs">{showDueMonths(p.due_months, isAr) || '-'}</td>
                     <td className="py-3 px-4 text-xs text-muted-foreground">{methodLabels[p.payment_method] || '-'}</td>
                     <td className="py-3 px-4"><span className="px-2.5 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: sc.bg, color: sc.color }}>{sc.label}</span></td>
                     <td className="py-3 px-4" onClick={ev => ev.stopPropagation()}>
@@ -338,7 +339,7 @@ export default function RePayments() {
                   <div className="space-y-0.5"><p className="text-xs text-muted-foreground">{isAr ? 'المبلغ' : 'Amount'}</p><p className="font-bold text-lg" style={{ color: '#2A9D8F' }}>{(viewItem.amount || 0).toLocaleString()} AED</p></div>
                   <div className="space-y-0.5"><p className="text-xs text-muted-foreground">{isAr ? 'الحالة' : 'Status'}</p><span className="px-2.5 py-1 rounded-full text-xs font-semibold inline-block" style={{ backgroundColor: sc.bg, color: sc.color }}>{sc.label}</span></div>
                   <div className="space-y-0.5"><p className="text-xs text-muted-foreground">{isAr ? 'تاريخ الدفع' : 'Payment Date'}</p><p className="font-medium">{viewItem.payment_date || '-'}</p></div>
-                  <div className="space-y-0.5"><p className="text-xs text-muted-foreground">{isAr ? 'مستحق لشهر' : 'Due Month'}</p><p className="font-medium">{viewItem.due_months || '-'}</p></div>
+                  <div className="space-y-0.5"><p className="text-xs text-muted-foreground">{isAr ? 'مستحق لشهر' : 'Due Month'}</p><p className="font-medium">{showDueMonths(viewItem.due_months, isAr) || '-'}</p></div>
                   <div className="space-y-0.5"><p className="text-xs text-muted-foreground">{isAr ? 'طريقة الدفع' : 'Payment Method'}</p><p className="font-medium">{methodLabels[viewItem.payment_method] || '-'}</p></div>
                   <div className="space-y-0.5"><p className="text-xs text-muted-foreground">{isAr ? 'رقم الإيصال' : 'Receipt No.'}</p><p className="font-medium">{viewItem.receipt_number || '-'}</p></div>
                   {viewItem.notes && <div className="col-span-2 space-y-0.5"><p className="text-xs text-muted-foreground">{isAr ? 'ملاحظات' : 'Notes'}</p><p className="font-medium">{viewItem.notes}</p></div>}

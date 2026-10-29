@@ -8,7 +8,7 @@ import { useContractArchive, ContractArchiveSection } from '@/components/Contrac
 import { hasContract, renewalDraft, listContractArchive } from '@/utils/contractArchive';
 import { exitPaymentName, splitWithCarryOver } from '@/utils/contractPeriods';
 import { rentPosition } from '@/utils/rentPosition';
-import { monthLabel } from '@/utils/dueMonths';
+import { monthLabel, showDueMonths } from '@/utils/dueMonths';
 import { formatPhone } from '@/utils/phone';
 import { useAuth } from '@/lib/AuthContext';
 import { Building2, Calendar, Phone, Receipt, Filter, Edit2, Upload, X, FileImage, Loader2 } from 'lucide-react';
@@ -373,7 +373,7 @@ export default function UnitDetails() {
                     <td className="py-3 px-4 font-bold" style={{ color: '#2A9D8F' }}>
                       {(p.amount || 0).toLocaleString()} <span className="text-xs font-normal text-muted-foreground">AED</span>
                     </td>
-                    <td className="py-3 px-4 text-muted-foreground text-xs">{p.due_months || '-'}</td>
+                    <td className="py-3 px-4 text-muted-foreground text-xs">{showDueMonths(p.due_months, isAr) || '-'}</td>
                     <td className="py-3 px-4 text-xs text-muted-foreground">{methodLabels[p.payment_method] || '-'}</td>
                     <td className="py-3 px-4">
                       <span className="px-2 py-0.5 rounded-full text-xs font-semibold" style={{ backgroundColor: ps.bg, color: ps.color }}>{ps.label}</span>
@@ -490,7 +490,7 @@ export default function UnitDetails() {
                   )}
                 </div>
                 <div className="text-xs text-muted-foreground">
-                  <span>{t('dueMonth')}:</span> {p.due_months || '-'}
+                  <span>{t('dueMonth')}:</span> {showDueMonths(p.due_months, isAr) || '-'}
                 </div>
                 {p.notes && (
                   <p className="text-xs text-muted-foreground mt-2 truncate">{p.notes}</p>

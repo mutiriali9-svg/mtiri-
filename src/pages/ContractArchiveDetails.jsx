@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { showDueMonths } from '@/utils/dueMonths';
 
 const PLANS = {
   monthly: { ar: 'شهري', en: 'Monthly' },
@@ -259,7 +260,7 @@ export default function ContractArchiveDetails() {
             ))}
             {deductions.map(d => (
               <Line key={`ded-${d.id}`} label={destLabel(d.destination, isAr)}
-                sub={[d.deduction_date, d.reason, d.due_months].filter(Boolean).join(' · ')}
+                sub={[d.deduction_date, d.reason, showDueMonths(d.due_months, isAr)].filter(Boolean).join(' · ')}
                 amount={`− ${aed(d.amount)}`} color={d.destination === 'tenant_return' ? destColor(d.destination) : '#E63946'} />
             ))}
             {refunds.map(r => (
@@ -341,7 +342,7 @@ export default function ContractArchiveDetails() {
                   <tr key={p.id} className={`border-b border-border/50 ${i % 2 === 1 ? 'bg-[#F8F9FA]' : ''}`}>
                     <td className="py-2.5 px-3 text-xs text-muted-foreground whitespace-nowrap">{p.payment_date || '-'}</td>
                     <td className="py-2.5 px-3 text-xs font-medium max-w-[140px]"><span className="truncate block" style={{ color: '#1B2B4B' }}>{p.tenant_name || '-'}</span></td>
-                    <td className="py-2.5 px-3 text-xs text-muted-foreground">{p.due_months || '-'}</td>
+                    <td className="py-2.5 px-3 text-xs text-muted-foreground">{showDueMonths(p.due_months, isAr) || '-'}</td>
                     <td className="py-2.5 px-3 text-xs font-bold whitespace-nowrap" style={{ color: '#2A9D8F' }}>{Number(p.amount || 0).toLocaleString()}</td>
                     <td className="py-2.5 px-3">
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap" style={{ backgroundColor: s.bg, color: s.color }}>{s.label}</span>

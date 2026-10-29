@@ -17,6 +17,7 @@ import {
 } from 'recharts';
 import { differenceInDays, parseISO, isValid, getYear, getMonth } from 'date-fns';
 import { useAuth } from '@/lib/AuthContext';
+import { showDueMonths } from '@/utils/dueMonths';
 
 const MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -373,7 +374,7 @@ export default function ReDashboard() {
               </div>
               <div className="space-y-0.5">
                 <p className="text-xs text-muted-foreground">{isAr ? 'مستحق لشهر' : 'Due Month'}</p>
-                <p className="font-medium">{viewPayment.due_months || '-'}</p>
+                <p className="font-medium">{showDueMonths(viewPayment.due_months, isAr) || '-'}</p>
               </div>
               {viewPayment.notes && (
                 <div className="space-y-0.5 col-span-2">

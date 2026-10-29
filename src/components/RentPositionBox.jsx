@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { formatDueMonths, monthLabel } from '@/utils/dueMonths';
+import { formatDueMonths, monthLabel, showDueMonths } from '@/utils/dueMonths';
 
 const money = (n, isAr) => `${(Math.round((Number(n) || 0) * 100) / 100).toLocaleString()} ${isAr ? 'د.إ' : 'AED'}`;
 
@@ -64,7 +64,7 @@ export default function RentPositionBox({ pos, isAr, deposit = 0, confirmed = fa
             {isAr ? 'دفعات لا يُعرف الشهر الذي تغطيه' : 'Payments without a month'}
           </p>
           {pos.unknown.map(p => (
-            <Row key={p.id} label={`«${p.due_months}»`} sub={p.payment_date} value={money(p.amount, isAr)} />
+            <Row key={p.id} label={`«${showDueMonths(p.due_months, isAr)}»`} sub={p.payment_date} value={money(p.amount, isAr)} />
           ))}
           <p className="text-[11px] leading-relaxed" style={{ color: '#374151' }}>
             {isAr
