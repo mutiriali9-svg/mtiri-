@@ -23,6 +23,18 @@ export default function DueMonthsPicker({
   const lastEmitted = useRef(value || '');
   const autoValue = useRef('');
   const inputRef = useRef(null);
+  const rootRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e) => { if (!rootRef.current?.contains(e.target)) setOpen(false); };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('focusin', close);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('focusin', close);
+    };
+  }, [open]);
 
   const historyKey = unitNumber ? `${table}::${unitNumber}` : '';
   const ready = history.key === historyKey;
@@ -82,7 +94,6 @@ export default function DueMonthsPicker({
   const selected = new Set(sel.months);
   const lastSelected = sel.months[sel.months.length - 1];
   const nextKey = lastSelected ? shiftMonth(lastSelected, 1) : currentMonthKey();
-  const nowKey = currentMonthKey();
   const isAuto = !!suggestion && (value || '') === autoValue.current;
   const suggestionText = suggestion ? formatDueMonths({ months: suggestion.months }, isAr) : '';
   const showUseSuggestion = !!suggestion && !isAuto
@@ -106,7 +117,7 @@ export default function DueMonthsPicker({
   };
 
   return (
-    <div className="space-y-2">
+    <div ref={rootRef} className="space-y-2">
       <div className="rounded-md border border-input shadow-sm bg-white focus-within:ring-1 focus-within:ring-ring">
         <div className="flex items-start gap-1 ps-2 pe-1 py-1 cursor-text" onClick={() => inputRef.current?.focus()}>
           <div className="flex flex-1 flex-wrap items-center gap-1.5 min-h-7">
@@ -161,7 +172,7 @@ export default function DueMonthsPicker({
                     className="relative rounded-lg border py-2 text-xs font-semibold transition-colors hover:opacity-90"
                     style={on
                       ? { backgroundColor: '#1B2B4B', borderColor: '#1B2B4B', color: '#fff' }
-                      : { backgroundColor: '#fff', borderColor: key === nowKey ? '#C9A84C' : 'hsl(var(--border))', color: '#1B2B4B' }}>
+                      : { backgroundColor: '#fff', borderColor: 'hsl(var(--border))', color: '#1B2B4B' }}>
                     {monthName(i + 1, isAr)}
                     {covered.has(key) && (
                       <span className="absolute top-1 end-1 w-1.5 h-1.5 rounded-full" style={{ backgroundColor: '#2A9D8F' }} />
