@@ -1,11 +1,13 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { base44, uploadFile } from '@/api/base44Client';
+import { base44 } from '@/api/base44Client';
 import PageHeader from '@/components/PageHeader';
 import { useAuth } from '@/lib/AuthContext';
 import { useLang } from '@/lib/LanguageContext';
-import { Plus, Search, Edit2, Trash2, ImagePlus, X, FileText, CheckCircle2, Loader2, AlertTriangle } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, X, CheckCircle2, AlertTriangle } from 'lucide-react';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import DueMonthsPicker from '@/components/DueMonthsPicker';
+import AttachmentsField from '@/components/AttachmentsField';
+import AttachmentsGallery from '@/components/AttachmentsGallery';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -74,20 +76,6 @@ export default function Payments() {
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, []);
-
-  const handleImageUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploading(true);
-    try {
-      const result = await uploadFile(file);
-      setReceiptUrl(result.file_url);
-    } catch {
-      toast({ description: isAr ? 'فشل رفع الملف، حاول مجدداً' : 'File upload failed. Please try again.', variant: 'destructive' });
-    } finally {
-      setUploading(false);
-    }
-  };
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -422,18 +410,7 @@ export default function Payments() {
                   <div className="space-y-0.5"><p className="text-xs text-muted-foreground">{isAr ? 'رقم الإيصال' : 'Receipt No.'}</p><p className="font-medium">{viewItem.receipt_number || '-'}</p></div>
                   {viewItem.notes && <div className="col-span-2 space-y-0.5"><p className="text-xs text-muted-foreground">{isAr ? 'ملاحظات' : 'Notes'}</p><p className="font-medium">{viewItem.notes}</p></div>}
                 </div>
-                {viewItem.receipt_image_url && (
-                  <div className="space-y-1.5">
-                    <p className="text-xs text-muted-foreground font-medium">{isAr ? 'صورة الإيصال' : 'Receipt Image'}</p>
-                    <div className="rounded-lg border border-border overflow-hidden">
-                      {viewItem.receipt_image_url.toLowerCase().endsWith('.pdf') ? (
-                        <div className="flex items-center gap-3 p-3 bg-muted"><FileText size={24} style={{ color: '#C9A84C' }} /><a href={viewItem.receipt_image_url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium underline" style={{ color: '#1B2B4B' }}>{isAr ? 'عرض ملف PDF' : 'View PDF'}</a></div>
-                      ) : (
-                        <img src={viewItem.receipt_image_url} alt="receipt" className="w-full max-h-64 object-contain p-2 bg-muted" />
-                      )}
-                    </div>
-                  </div>
-                )}
+                <AttachmentsGallery value={viewItem.receipt_image_url} label={isAr ? 'صورة الإيصال' : 'Receipt Image'} />
               </div>
             );
           })()}
@@ -590,24 +567,7 @@ export default function Payments() {
                   ? <span className="text-muted-foreground font-normal"> ({isAr ? 'اختياري' : 'optional'})</span>
                   : ' *'}
               </Label>
-              {receiptUrl ? (
-                <div className="w-full rounded-lg border border-border bg-muted overflow-hidden">
-                  {receiptUrl.toLowerCase().endsWith('.pdf') ? (
-                    <div className="flex items-center gap-3 p-3"><FileText size={24} style={{ color: '#C9A84C' }} /><a href={receiptUrl} target="_blank" rel="noopener noreferrer" className="text-sm font-medium underline" style={{ color: '#1B2B4B' }}>{isAr ? 'عرض ملف PDF' : 'View PDF'}</a></div>
-                  ) : (
-                    <img src={receiptUrl} alt="receipt" className="w-full max-h-52 object-contain p-2" />
-                  )}
-                  <div className="flex items-center justify-between px-3 py-2 bg-green-50 border-t border-green-100">
-                    <span className="flex items-center gap-1.5 text-xs text-green-700"><CheckCircle2 size={13} /> {isAr ? 'تم رفع الإيصال بنجاح' : 'Receipt uploaded successfully'}</span>
-                    <button type="button" onClick={() => setReceiptUrl('')} className="text-xs text-red-500 hover:text-red-700 flex items-center gap-1"><X size={12} /> {isAr ? 'حذف' : 'Remove'}</button>
-                  </div>
-                </div>
-              ) : (
-                <label className="w-full flex flex-col items-center justify-center gap-2 border-2 border-dashed border-border rounded-lg py-6 text-sm text-muted-foreground hover:border-amber-400 hover:bg-amber-50/40 transition-colors cursor-pointer">
-                  <input type="file" accept="image/*,application/pdf" className="hidden" onChange={handleImageUpload} disabled={uploading} />
-                  {uploading ? <><Loader2 size={22} className="animate-spin" style={{ color: '#C9A84C' }} /><span>{isAr ? 'جارٍ الرفع...' : 'Uploading...'}</span></> : <><ImagePlus size={22} style={{ color: '#C9A84C' }} /><span>{isAr ? 'اضغط لرفع صورة الإيصال أو PDF' : 'Click to upload a receipt image or PDF'}</span></>}
-                </label>
-              )}
+              <AttachmentsField value={receiptUrl} onChange={setReceiptUrl} onUploadingChange={setUploading} kind="proof" />
             </div>
           </div>
 

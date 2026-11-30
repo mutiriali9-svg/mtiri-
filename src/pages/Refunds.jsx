@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { base44, supabase, uploadFile } from '@/api/base44Client';
+import { base44, supabase } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useLang } from '@/lib/LanguageContext';
 import { logActivity } from '@/utils/activityLogger';
@@ -9,8 +9,10 @@ import { isOtherTenantsExitPayment } from '@/utils/contractPeriods';
 import { positionNote, positionPeriod, rentPosition } from '@/utils/rentPosition';
 import { monthLabel } from '@/utils/dueMonths';
 import RentPositionBox from '@/components/RentPositionBox';
+import AttachmentsField from '@/components/AttachmentsField';
+import AttachmentsGallery from '@/components/AttachmentsGallery';
 import {
-  RotateCcw, Plus, Trash2, Search, X, Upload, FileImage,
+  RotateCcw, Plus, Trash2, Search, X,
   Building2, Home, AlertTriangle, CheckCircle2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -39,6 +41,7 @@ export default function Refunds() {
   const navigate = useNavigate();
   const isAr = lang !== 'en';
   const isAdmin = user?.role === 'admin' || user?.role === 'tester';
+  const canSetExitDate = user?.role === 'admin' || user?.role === 'manager';
   const currency = t('د.إ', 'AED');
   const today = new Date().toISOString().split('T')[0];
 
@@ -128,7 +131,7 @@ export default function Refunds() {
       refund_date: today,
     });
 
-    setInput(u ? { ...settlementInputFor(u, type, unitKey), ...(exit ? { exitDate: exit } : {}) } : emptySettlement);
+    setInput(u ? { ...settlementInputFor(u, type, unitKey), ...(exit ? { exitDate: exit } : {}), ...(canSetExitDate ? {} : { exitDate: today }) } : emptySettlement);
     setGapsConfirmed(false);
     setDialogOpen(true);
   }, [loading, units.length, reUnits.length]);
@@ -258,20 +261,6 @@ export default function Refunds() {
     }));
     setGapsConfirmed(false);
     if (needsSettlement(form.kind)) setInput(settlementInputFor(u, type, unitNumber));
-  };
-
-  const handleUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploading(true);
-    try {
-      const { file_url } = await uploadFile(file);
-      setReceiptUrl(file_url);
-    } catch {
-      setInlineError(t('تعذّر رفع الملف', 'Upload failed'));
-    } finally {
-      setUploading(false);
-    }
   };
 
   const handleSave = async () => {
@@ -669,13 +658,7 @@ export default function Refunds() {
                 ))}
               </div>
 
-              {viewItem.receipt_image_url && (
-                <a href={viewItem.receipt_image_url} target="_blank" rel="noopener noreferrer"
-                  className="flex items-center gap-2 rounded-xl border p-3 text-sm" style={{ borderColor: '#E2E8F0', color: '#1B2B4B' }}>
-                  <FileImage size={18} style={{ color: '#C9A84C' }} />
-                  {t('عرض السند المرفق', 'View attached voucher')}
-                </a>
-              )}
+              <AttachmentsGallery value={viewItem.receipt_image_url} label={t('عرض السند المرفق', 'View attached voucher')} />
 
               <p className="text-[10px] font-medium" style={{ color: '#94A3B8' }}>
                 {t('الحركات لا تُعدَّل بعد الحفظ — يُحذف الخطأ ويُعاد إدخاله', 'Records cannot be edited after saving')}
@@ -831,9 +814,12 @@ export default function Refunds() {
                     <>
                       <div className="space-y-1">
                         <Label className="text-[10px] font-semibold text-muted-foreground">{t('تاريخ الخروج الفعلي *', 'Actual exit *')}</Label>
-                        <Input type="date" value={input.exitDate}
-                          onChange={e => { setInput(p => ({ ...p, exitDate: e.target.value })); setGapsConfirmed(false); }}
+                        <Input type="date" value={input.exitDate} disabled={!canSetExitDate}
+                          onChange={e => { if (!canSetExitDate) return; setInput(p => ({ ...p, exitDate: e.target.value })); setGapsConfirmed(false); }}
                           className="text-sm bg-white" style={{ minHeight: 40 }} />
+                        {!canSetExitDate && (
+                          <p className="text-[10px] text-muted-foreground">{t('المالك فقط من يملك صلاحية تغيير التاريخ', 'Only the owner can change the date')}</p>
+                        )}
                       </div>
                       <RentPositionBox pos={pos} isAr={isAr} confirmed={gapsConfirmed} onConfirm={setGapsConfirmed} />
                     </>
@@ -848,9 +834,12 @@ export default function Refunds() {
                     </div>
                     <div className="space-y-1">
                       <Label className="text-[10px] font-semibold text-muted-foreground">{t('تاريخ الخروج الفعلي *', 'Actual exit *')}</Label>
-                      <Input type="date" value={input.exitDate}
-                        onChange={e => setInput(p => ({ ...p, exitDate: e.target.value }))}
+                      <Input type="date" value={input.exitDate} disabled={!canSetExitDate}
+                        onChange={e => { if (!canSetExitDate) return; setInput(p => ({ ...p, exitDate: e.target.value })); }}
                         className="text-sm bg-white" style={{ minHeight: 40 }} />
+                      {!canSetExitDate && (
+                        <p className="text-[10px] text-muted-foreground">{t('المالك فقط من يملك صلاحية تغيير التاريخ', 'Only the owner can change the date')}</p>
+                      )}
                     </div>
                     <div className="space-y-1">
                       <Label className="text-[10px] font-semibold text-muted-foreground">{t('بداية الفترة *', 'Start *')}</Label>
@@ -1112,25 +1101,7 @@ export default function Refunds() {
 
               <div className="space-y-1">
                 <Label className="text-xs font-semibold text-muted-foreground">{t('سند الصرف', 'Payout Voucher')}</Label>
-                {receiptUrl ? (
-                  <div className="flex items-center justify-between rounded-xl border p-3" style={{ borderColor: '#E2E8F0' }}>
-                    <a href={receiptUrl} target="_blank" rel="noopener noreferrer"
-                      className="flex items-center gap-2 text-sm" style={{ color: '#1B2B4B' }}>
-                      <FileImage size={16} style={{ color: '#C9A84C' }} />
-                      {t('تم الرفع', 'Uploaded')}
-                    </a>
-                    <button onClick={() => setReceiptUrl('')} style={{ color: '#E63946' }}><X size={14} /></button>
-                  </div>
-                ) : (
-                  <label className="w-full flex items-center justify-center gap-2 py-3 border-2 border-dashed rounded-xl cursor-pointer"
-                    style={{ borderColor: 'rgba(201,168,76,0.4)', minHeight: 44 }}>
-                    <Upload size={15} style={{ color: '#C9A84C' }} />
-                    <span className="text-xs" style={{ color: '#C9A84C' }}>
-                      {uploading ? t('جاري الرفع...', 'Uploading...') : t('إرفاق سند (اختياري)', 'Attach (optional)')}
-                    </span>
-                    <input type="file" accept="image/*,.pdf" className="hidden" onChange={handleUpload} />
-                  </label>
-                )}
+                <AttachmentsField value={receiptUrl} onChange={setReceiptUrl} onUploadingChange={setUploading} kind="proof" />
               </div>
 
               <div className="rounded-xl px-3 py-2.5 space-y-1.5" style={{ backgroundColor: 'rgba(27,43,75,0.04)' }}>

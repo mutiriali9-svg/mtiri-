@@ -274,7 +274,6 @@ export default function Reports() {
         <div className="flex items-center gap-2">
           <PiggyBank size={18} style={{ color: '#059669' }} />
           <span className="text-sm font-bold" style={{ color: '#1B2B4B' }}>{lang === 'ar' ? 'الادخار' : 'Savings'}</span>
-          <span className="text-[11px] text-muted-foreground">{lang === 'ar' ? 'غير محتسب ضمن المصاريف ولا يؤثر على هامش الربح' : 'Excluded from expenses — does not affect profit margin'}</span>
         </div>
         <span className="text-lg font-bold" style={{ color: '#059669' }}>{totalSavings.toLocaleString()} AED</span>
       </button>

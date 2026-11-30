@@ -166,7 +166,7 @@ export default function Investors() {
             <p className="text-xs text-muted-foreground">{t('totalRevenueI')}</p>
             <p className="text-lg font-bold" style={{ color: '#1B2B4B' }}>{fmt(totalRevenue)} AED</p>
             {(totalRefunds > 0 || totalRecovery > 0) && (
-              <p className="text-[11px] font-semibold mt-0.5" style={{ color: '#E63946' }}>
+              <p className="text-[11px] font-semibold mt-0.5" style={{ color: '#2A9D8F' }}>
                 {lang === 'ar'
                   ? `الدفعات ${fmt(grossRevenue)} − تسويات العقود ${fmt(totalRefunds)}${totalRecovery ? ` + استردادات التأمين ${fmt(totalRecovery)}` : ''}`
                   : `Payments ${fmt(grossRevenue)} − contract settlements ${fmt(totalRefunds)}${totalRecovery ? ` + deposit recoveries ${fmt(totalRecovery)}` : ''}`}

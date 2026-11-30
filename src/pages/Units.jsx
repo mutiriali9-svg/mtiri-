@@ -1,11 +1,11 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { base44, uploadFile, supabase } from '@/api/base44Client';
+import { useState, useEffect, useCallback } from 'react';
+import { base44, supabase } from '@/api/base44Client';
 import PageHeader from '@/components/PageHeader';
 import { useAuth } from '@/lib/AuthContext';
 import { useLang } from '@/lib/LanguageContext';
 import PhoneInput from '@/components/PhoneInput';
 import { formatPhone } from '@/utils/phone';
-import { Plus, Search, Edit2, Trash2, Building2, Phone, Upload, X, FileImage, Loader2, BellRing, DoorOpen, CalendarX, ArrowLeft, ArrowRight } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, Building2, Phone, BellRing, DoorOpen, CalendarX, ArrowLeft, ArrowRight } from 'lucide-react';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { useContractArchive } from '@/components/ContractArchive';
 import { contractEnded, hasContract, isAlertDue, owedAsOf, renewalDraft, settleArrears } from '@/utils/contractArchive';
@@ -26,6 +26,10 @@ import PullRefreshIndicator from '@/components/PullRefreshIndicator';
 import { logActivity } from '@/utils/activityLogger';
 import { owedDueText, positionNote, positionPeriod, rentPosition } from '@/utils/rentPosition';
 import RentPositionBox from '@/components/RentPositionBox';
+import AttachmentsField from '@/components/AttachmentsField';
+import UnitAlertFields from '@/components/UnitAlertFields';
+import { emptyPlan, planFromAlert, syncUnitAlert, activeAlertOf, planLabel, suggestedAmount } from '@/utils/unitAlert';
+import AttachmentsGallery from '@/components/AttachmentsGallery';
 
 const emptyUnit = {
   unit_number: '', tenant_name: '', nationality: '', annual_rent: '',
@@ -76,8 +80,8 @@ export default function Units() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editUnit, setEditUnit] = useState(null);
   const [form, setForm] = useState(emptyUnit);
+  const [planForm, setPlanForm] = useState(emptyPlan);
   const [saving, setSaving] = useState(false);
-  const [uploadingContract, setUploadingContract] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [vacateUnit, setVacateUnit] = useState(null);
   const [vacating, setVacating] = useState(false);
@@ -99,7 +103,6 @@ export default function Units() {
   });
   const [alertSaving, setAlertSaving] = useState(false);
 
-  const contractFileRef = useRef(null);
   const { user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -108,6 +111,7 @@ export default function Units() {
   const GoIcon = isAr ? ArrowLeft : ArrowRight;
   const isAdmin = user?.role === 'admin';
   const canEdit = isAdmin || user?.role === 'data_entry';
+  const canSetExitDate = isAdmin || user?.role === 'manager';
   const canAlert = isAdmin || user?.role === 'data_entry';
   const { chooseAction, archiveForVacate, archiveForRenewal, chooserDialog } = useContractArchive('qarya');
   const [editMode, setEditMode] = useState('correct');
@@ -143,14 +147,6 @@ export default function Units() {
     occupied: { label: t('occupied'), color: '#2A9D8F', bg: 'rgba(42,157,143,0.1)' },
     vacant: { label: t('vacant'), color: '#C9A84C', bg: 'rgba(201,168,76,0.1)' },
     maintenance: { label: t('maintenance'), color: '#E63946', bg: 'rgba(230,57,70,0.1)' },
-  };
-
-  const handleContractUpload = async (file) => {
-    if (!file) return;
-    setUploadingContract(true);
-    const { file_url } = await uploadFile(file);
-    setForm(p => ({ ...p, contract_image_url: file_url }));
-    setUploadingContract(false);
   };
 
   const fetchUnits = useCallback(async () => {
@@ -207,13 +203,14 @@ export default function Units() {
     : null;
   const dupUnit = !!dupTarget;
 
-  const openAdd = () => { setEditUnit(null); setEditMode('correct'); setForm(emptyUnit); setDialogOpen(true); };
+  const openAdd = () => { setEditUnit(null); setEditMode('correct'); setForm(emptyUnit); setPlanForm(emptyPlan); setDialogOpen(true); };
 
   const openForm = (u, mode, values) => {
     const filled = Object.fromEntries(Object.entries(values).filter(([, v]) => v != null));
     setEditUnit(u);
     setEditMode(mode);
     setForm({ ...emptyUnit, ...filled });
+    setPlanForm(planFromAlert(mode === 'new_tenant' ? null : activeAlertOf(alerts, u?.unit_number), filled));
     setDialogOpen(true);
   };
 
@@ -259,6 +256,10 @@ export default function Units() {
       contract_start: values.contract_start || null,
       contract_end: values.contract_end || null,
     };
+    const newTenancy = !target || editMode === 'new_tenant';
+    const planToSave = { ...planForm, amount: planForm.amount || (newTenancy ? suggestedAmount(data.annual_rent, planForm.plan) : '') };
+    const withPlan = values === form && !!data.tenant_name && data.status !== 'vacant' && Number(planToSave.amount) > 0;
+    if (withPlan) data.payment_plan = planLabel(planForm.plan, true);
 
     try {
       if (target) {
@@ -272,6 +273,15 @@ export default function Units() {
         const created = await entity.create(data);
         await logActivity('Unit', 'create', `${values.unit_number} - ${values.tenant_name}`, null, data, null, user);
         toast({ description: t('unitAdded') });
+      }
+
+      if (withPlan) {
+        try {
+          await syncUnitAlert({ unit: data, plan: planToSave, alerts, propertyType: 'qarya', canEditExisting: isAdmin || !activeAlertOf(alerts, data.unit_number) });
+        } catch (e) {
+          console.error('unit alert sync ERROR:', e);
+          toast({ description: isAr ? 'حُفظت الوحدة، وتعذّر حفظ التنبيه.' : 'The unit was saved, but the alert could not be saved.', variant: 'destructive' });
+        }
       }
 
       try {
@@ -842,9 +852,12 @@ export default function Units() {
               <div className="space-y-3">
                 <div className="space-y-1">
                   <Label className="text-xs font-semibold text-muted-foreground">{isAr ? 'تاريخ الخروج' : 'Exit date'}</Label>
-                  <Input type="date" value={exitDate} max={today}
-                    onChange={e => { setExitDate(e.target.value || today); setGapsConfirmed(false); }}
+                  <Input type="date" value={exitDate} max={today} disabled={!canSetExitDate}
+                    onChange={e => { if (!canSetExitDate) return; setExitDate(e.target.value || today); setGapsConfirmed(false); }}
                     className="text-sm" style={{ minHeight: 44 }} />
+                  {!canSetExitDate && (
+                    <p className="text-[11px] text-muted-foreground">{isAr ? 'المالك فقط من يملك صلاحية تغيير التاريخ' : 'Only the owner can change the date'}</p>
+                  )}
                 </div>
 
                 {pos.ok ? (
@@ -1098,12 +1111,7 @@ export default function Units() {
                     </span>
                   </div>
                 ))}
-                {viewUnit.contract_image_url && (
-                  <a href={viewUnit.contract_image_url} target="_blank" rel="noopener noreferrer"
-                    className="flex items-center gap-2 text-sm px-3 py-2 rounded-lg border hover:bg-muted transition-colors" style={{ color: '#1B2B4B' }}>
-                    <FileImage size={14} /> {isAr ? 'عرض صورة العقد' : 'View contract image'}
-                  </a>
-                )}
+                <AttachmentsGallery value={viewUnit.contract_image_url} label={isAr ? 'صورة العقد' : 'Contract image'} />
                 <div className="flex gap-2 pt-1 flex-wrap">
                   {canAlert && (
                     <Button className="flex-1 gap-1" onClick={() => { setViewUnit(null); openAlert(viewUnit); }} style={{ backgroundColor: '#C9A84C' }}>
@@ -1217,7 +1225,6 @@ export default function Units() {
               { label: t('ownerPhone'), key: 'owner_phone', type: 'tel' },
               { label: t('contractStart'), key: 'contract_start', type: 'date' },
               { label: t('contractEndDate'), key: 'contract_end', type: 'date' },
-              { label: t('paymentPlan'), key: 'payment_plan', type: 'text' },
               { label: t('floor'), key: 'floor', type: 'text' },
             ].map(f => (
               <div key={f.key} className="space-y-1.5">
@@ -1229,6 +1236,11 @@ export default function Units() {
                 )}
               </div>
             ))}
+            {form.status !== 'vacant' && (
+              <UnitAlertFields value={planForm} onChange={setPlanForm} annualRent={form.annual_rent} isAr={isAr}
+                linked={!!editUnit && editMode !== 'new_tenant' && !!activeAlertOf(alerts, form.unit_number)}
+                locked={!!editUnit && editMode !== 'new_tenant' && !!activeAlertOf(alerts, form.unit_number) && !isAdmin} />
+            )}
             <div className="space-y-1.5">
               <Label className="text-sm">{t('status')}</Label>
               <Select value={form.status} onValueChange={v => setForm(p => ({ ...p, status: v }))}>
@@ -1246,21 +1258,7 @@ export default function Units() {
             </div>
             <div className="sm:col-span-2 space-y-1.5">
               <Label className="text-sm">{t('contractImage')}</Label>
-              <div className="flex items-center gap-3">
-                <input ref={contractFileRef} type="file" accept="image/*,application/pdf" className="hidden" onChange={e => handleContractUpload(e.target.files[0])} />
-                <Button type="button" variant="outline" size="sm" onClick={() => contractFileRef.current?.click()} disabled={uploadingContract} className="gap-2">
-                  {uploadingContract ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
-                  {uploadingContract ? t('uploading') : t('uploadContract')}
-                </Button>
-                {form.contract_image_url && (
-                  <div className="flex items-center gap-2">
-                    <a href={form.contract_image_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs hover:underline" style={{ color: '#1B2B4B' }}>
-                      <FileImage size={14} />{t('viewContract')}
-                    </a>
-                    <button type="button" onClick={() => setForm(p => ({ ...p, contract_image_url: '' }))} className="text-destructive hover:opacity-70"><X size={14} /></button>
-                  </div>
-                )}
-              </div>
+              <AttachmentsField value={form.contract_image_url || ''} onChange={v => setForm(p => ({ ...p, contract_image_url: v }))} />
             </div>
           </div>
           {dupUnit && (

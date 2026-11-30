@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Archive, ArrowLeft, ArrowRight, Building2, FileImage, Upload, Wallet, X } from 'lucide-react';
-import { base44, supabase, uploadFile } from '@/api/base44Client';
+import { Archive, ArrowLeft, ArrowRight, Building2, FileImage, Wallet } from 'lucide-react';
+import { base44, supabase } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useLang } from '@/lib/LanguageContext';
 import useGoBack from '@/hooks/useGoBack';
@@ -17,6 +17,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { showDueMonths } from '@/utils/dueMonths';
+import { firstAttachment } from '@/utils/attachments';
+import AttachmentsField from '@/components/AttachmentsField';
 
 const PLANS = {
   monthly: { ar: 'شهري', en: 'Monthly' },
@@ -129,20 +131,6 @@ export default function ContractArchiveDetails() {
     setPay({ amount: String(left), date: new Date().toISOString().split('T')[0], method: 'cash', receipt: '' });
     setPayError('');
     setPayOpen(true);
-  };
-
-  const uploadReceipt = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setPayUploading(true);
-    try {
-      const { file_url } = await uploadFile(file);
-      setPay(p => ({ ...p, receipt: file_url }));
-    } catch {
-      setPayError(isAr ? 'تعذّر رفع الإيصال، حاول مجدداً.' : 'Could not upload the receipt. Try again.');
-    } finally {
-      setPayUploading(false);
-    }
   };
 
   const savePay = async () => {
@@ -298,7 +286,7 @@ export default function ContractArchiveDetails() {
         )}
 
         {c.contract_image_url && (
-          <a href={c.contract_image_url} target="_blank" rel="noopener noreferrer"
+          <a href={firstAttachment(c.contract_image_url)} target="_blank" rel="noopener noreferrer"
             className="flex items-center gap-2 text-sm hover:underline mt-4 pt-4 border-t border-border" style={{ color: '#1B2B4B' }}>
             <FileImage size={15} style={{ color: '#C9A84C' }} /> {isAr ? 'عرض العقد' : 'View Contract'}
           </a>
@@ -349,7 +337,7 @@ export default function ContractArchiveDetails() {
                     </td>
                     <td className="py-2.5 px-3">
                       {p.receipt_image_url && (
-                        <a href={p.receipt_image_url} target="_blank" rel="noopener noreferrer" title={isAr ? 'الإيصال' : 'Receipt'}
+                        <a href={firstAttachment(p.receipt_image_url)} target="_blank" rel="noopener noreferrer" title={isAr ? 'الإيصال' : 'Receipt'}
                           className="inline-flex p-1.5 rounded hover:bg-muted" style={{ color: '#C9A84C' }}>
                           <FileImage size={14} />
                         </a>
@@ -424,29 +412,8 @@ export default function ContractArchiveDetails() {
 
             <div className="space-y-1">
               <Label className="text-xs font-semibold text-muted-foreground">{isAr ? 'صورة الإيصال (اختيارية)' : 'Receipt image (optional)'}</Label>
-              {pay.receipt ? (
-                <div className="flex items-center justify-between rounded-xl border p-2 ps-3" style={{ borderColor: '#E2E8F0' }}>
-                  <a href={pay.receipt} target="_blank" rel="noopener noreferrer"
-                    className="flex items-center gap-2 text-sm" style={{ color: '#1B2B4B' }}>
-                    <FileImage size={16} style={{ color: '#C9A84C' }} />
-                    {isAr ? 'تم الرفع' : 'Uploaded'}
-                  </a>
-                  <button type="button" onClick={() => setPay(p => ({ ...p, receipt: '' }))}
-                    aria-label={isAr ? 'حذف الإيصال' : 'Remove the receipt'}
-                    className="flex items-center justify-center rounded-lg" style={{ color: '#E63946', minHeight: 44, minWidth: 44 }}>
-                    <X size={14} />
-                  </button>
-                </div>
-              ) : (
-                <label className="w-full flex items-center justify-center gap-2 py-3 border-2 border-dashed rounded-xl cursor-pointer"
-                  style={{ borderColor: 'rgba(201,168,76,0.4)', minHeight: 44 }}>
-                  <Upload size={15} style={{ color: '#C9A84C' }} />
-                  <span className="text-xs" style={{ color: '#C9A84C' }}>
-                    {payUploading ? (isAr ? 'جارٍ الرفع…' : 'Uploading…') : (isAr ? 'إرفاق الإيصال' : 'Attach the receipt')}
-                  </span>
-                  <input type="file" accept="image/*,.pdf" className="hidden" onChange={uploadReceipt} />
-                </label>
-              )}
+              <AttachmentsField value={pay.receipt} onChange={v => setPay(p => ({ ...p, receipt: v }))}
+                onUploadingChange={setPayUploading} kind="proof" disabled={paySaving} />
             </div>
 
             <p className="text-[11px] leading-relaxed" style={{ color: '#64748B' }}>

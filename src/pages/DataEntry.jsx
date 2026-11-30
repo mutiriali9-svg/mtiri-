@@ -1,12 +1,13 @@
 import { useState, useRef, useEffect } from 'react';
-import { base44, uploadFile } from '@/api/base44Client';
+import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useLang } from '@/lib/LanguageContext';
-import { PlusCircle, CheckCircle2, CreditCard, Camera, X, ImagePlus, Clock, AlertTriangle, Calculator, Search } from 'lucide-react';
+import { PlusCircle, CheckCircle2, CreditCard, X, Clock, AlertTriangle, Calculator, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import DueMonthsPicker from '@/components/DueMonthsPicker';
+import AttachmentsField from '@/components/AttachmentsField';
 const PLAN_MONTHS = { monthly: 1, quarterly: 3, biannual: 6, annual: 12 };
 
 function calcSmartArrears(alert, paidNow) {
@@ -134,18 +135,6 @@ export default function DataEntry() {
     setComboQuery('');
     setPaymentForm(f => ({ ...f, unit_number: '', tenant_name: '', amount: '' }));
     setActiveAlert(null);
-  };
-
-  const handleImageUpload = async (file) => {
-    if (!file) return;
-    setUploadingP(true);
-    try {
-      const { file_url } = await uploadFile(file);
-      setPaymentImage(file_url);
-    } catch {
-      showError(isAr ? 'فشل رفع الصورة، حاول مرة أخرى' : 'Image upload failed. Please try again.');
-    }
-    setUploadingP(false);
   };
 
   const handlePaymentSubmit = async (e) => {
@@ -461,21 +450,7 @@ export default function DataEntry() {
                 ? <span className="text-muted-foreground font-normal"> ({isAr ? 'اختياري' : 'optional'})</span>
                 : ' *'}
             </Label>
-            {paymentImage ? (
-              <div className="relative w-full rounded-lg overflow-hidden border border-border">
-                <img src={paymentImage} alt="receipt" className="w-full max-h-48 object-contain bg-muted" />
-                <button type="button" onClick={() => setPaymentImage(null)}
-                  className="absolute top-2 end-2 bg-red-500 text-white rounded-full p-0.5 hover:bg-red-600">
-                  <X size={14} />
-                </button>
-              </div>
-            ) : (
-              <label className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-border rounded-lg py-4 text-sm text-muted-foreground hover:border-gold hover:text-foreground transition-colors cursor-pointer">
-                <input type="file" accept="image/*,application/pdf" className="hidden"
-                  onChange={e => handleImageUpload(e.target.files[0])} disabled={uploadingP} />
-                {uploadingP ? <span>{t('uploading')}</span> : <><Camera size={18} style={{ color: '#C9A84C' }} /> <ImagePlus size={16} /> {t('uploadOrCapture')}</>}
-              </label>
-            )}
+            <AttachmentsField value={paymentImage || ''} onChange={setPaymentImage} onUploadingChange={setUploadingP} kind="proof" disabled={saving} />
           </div>
         </div>
 

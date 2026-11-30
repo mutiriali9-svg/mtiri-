@@ -5,6 +5,7 @@ import { useLang } from '@/lib/LanguageContext';
 import { CreditCard, X, Calendar, Hash, Building2, User, Image, FileText, ChevronRight, ChevronLeft } from 'lucide-react';
 import useBackClose from '@/hooks/useBackClose';
 import { showDueMonths } from '@/utils/dueMonths';
+import AttachmentsGallery from '@/components/AttachmentsGallery';
 
 const paymentMethodLabels = {
   cash: { ar: 'نقداً', en: 'Cash' },
@@ -77,20 +78,7 @@ function PaymentDetailModal({ payment, onClose }) {
 
           {/* Receipt Image */}
           {payment.receipt_image_url ? (
-            <div className="space-y-2">
-              <p className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
-                <Image size={13} /> {isAr ? 'صورة الإيصال' : 'Receipt Image'}
-              </p>
-              <div className="rounded-xl overflow-hidden border border-border">
-                <img src={payment.receipt_image_url} alt={isAr ? 'إيصال' : 'Receipt'} className="w-full object-contain max-h-72"
-                  onError={e => { e.target.style.display = 'none'; }} />
-              </div>
-              <a href={payment.receipt_image_url} target="_blank" rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl text-sm font-semibold"
-                style={{ backgroundColor: 'rgba(42,157,143,0.1)', color: '#2A9D8F' }}>
-                <Image size={15} /> {isAr ? 'فتح الصورة بالحجم الكامل' : 'Open Full-Size Image'}
-              </a>
-            </div>
+            <AttachmentsGallery value={payment.receipt_image_url} label={isAr ? 'صورة الإيصال' : 'Receipt Image'} />
           ) : (
             <div className="rounded-xl border border-dashed border-border p-5 flex flex-col items-center gap-2 text-muted-foreground">
               <Image size={22} className="opacity-40" />

@@ -1,10 +1,12 @@
-import { useState, useEffect, useRef } from 'react';
-import { base44, uploadFile } from '@/api/base44Client';
+import { useState, useEffect } from 'react';
+import { base44 } from '@/api/base44Client';
 import PageHeader from '@/components/PageHeader';
 import { useAuth } from '@/lib/AuthContext';
 import { useLang } from '@/lib/LanguageContext';
-import { Plus, Search, Edit2, Trash2, ImagePlus, X, CalendarRange, FileImage } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, X, CalendarRange } from 'lucide-react';
 import ConfirmDialog from '@/components/ConfirmDialog';
+import AttachmentsField from '@/components/AttachmentsField';
+import AttachmentsGallery from '@/components/AttachmentsGallery';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -39,11 +41,9 @@ export default function Expenses() {
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState({});
   const [image, setImage] = useState(null);
-  const [imageType, setImageType] = useState('image');
   const [uploading, setUploading] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [viewItem, setViewItem] = useState(null);
-  const fileRef = useRef();
   const { user } = useAuth();
   const { toast } = useToast();
   const { t, lang } = useLang();  
@@ -57,20 +57,6 @@ export default function Expenses() {
     marketing: t('marketing'), insurance: t('insurance'), savings: t('savings_cat'), other: t('other_cat')
   };
 
-  const handleImageUpload = async (file) => {
-    if (!file) return;
-    setUploading(true);
-    setImageType(file.type === 'application/pdf' ? 'pdf' : 'image');
-    try {
-      const { file_url } = await uploadFile(file);
-      setImage(file_url);
-      setErrors(p => ({ ...p, image: false }));
-    } catch (err) {
-      toast({ description: err?.message || (isAr ? 'فشل رفع الصورة، يرجى المحاولة مرة أخرى' : 'Image upload failed. Please try again.'), variant: 'destructive' });
-    }
-    setUploading(false);
-  };
-
   const fetchData = () => {
     setLoading(true);
     base44.entities.Expense.list('-expense_date').then(data => {
@@ -81,8 +67,8 @@ export default function Expenses() {
 
   useEffect(() => { fetchData(); }, []);
 
-  const openAdd = () => { setEditItem(null); setForm(emptyExpense); setImage(null); setImageType('image'); setErrors({}); setDialogOpen(true); };
-  const openEdit = (e) => { setEditItem(e); setForm({ ...emptyExpense, ...e }); setImage(e.invoice_image_url || null); setImageType(e.invoice_image_url?.toLowerCase().endsWith('.pdf') ? 'pdf' : 'image'); setErrors({}); setDialogOpen(true); };
+  const openAdd = () => { setEditItem(null); setForm(emptyExpense); setImage(null); setErrors({}); setDialogOpen(true); };
+  const openEdit = (e) => { setEditItem(e); setForm({ ...emptyExpense, ...e }); setImage(e.invoice_image_url || null); setErrors({}); setDialogOpen(true); };
 
   const handleSave = async () => {
     const newErrors = {};
@@ -404,19 +390,7 @@ export default function Expenses() {
                   <span className="text-sm text-end">{viewItem.notes}</span>
                 </div>
               )}
-              {viewItem.invoice_image_url && (
-                <div className="space-y-2 pt-1">
-                  <span className="text-muted-foreground text-sm">{isAr ? 'صورة الفاتورة' : 'Invoice Image'}</span>
-                  {viewItem.invoice_image_url.toLowerCase().endsWith('.pdf') ? (
-                    <a href={viewItem.invoice_image_url} target="_blank" rel="noopener noreferrer"
-                      className="flex items-center gap-2 text-sm underline" style={{ color: '#1B2B4B' }}>
-                      <FileImage size={16} style={{ color: '#C9A84C' }} /> {isAr ? 'عرض ملف PDF' : 'Open PDF'}
-                    </a>
-                  ) : (
-                    <img src={viewItem.invoice_image_url} alt="invoice" className="w-full max-h-56 object-contain rounded-lg border border-border" />
-                  )}
-                </div>
-              )}
+              <AttachmentsGallery value={viewItem.invoice_image_url} label={isAr ? 'صورة الفاتورة' : 'Invoice Image'} />
               {canEdit && (
                 <div className="flex gap-2 pt-2">
                   <Button className="flex-1" onClick={() => { setViewItem(null); openEdit(viewItem); }} style={{ backgroundColor: '#1B2B4B' }}>
@@ -492,31 +466,8 @@ export default function Expenses() {
                   ? <span className="text-muted-foreground font-normal"> ({isAr ? 'اختياري' : 'optional'})</span>
                   : ' *'}
               </Label>
-              <input ref={fileRef} type="file" accept="image/*,application/pdf" className="hidden"
-                onChange={e => handleImageUpload(e.target.files[0])} />
               {errors.image && <p className="text-xs text-destructive">{isAr ? 'صورة الفاتورة مطلوبة' : 'Invoice image is required'}</p>}
-              {image ? (
-                <div className="relative w-full rounded-lg overflow-hidden border border-border bg-muted p-3">
-                  {imageType === 'pdf' ? (
-                    <div className="flex items-center gap-2 py-2">
-                      <FileImage size={20} style={{ color: '#C9A84C' }} />
-                      <a href={image} target="_blank" rel="noopener noreferrer" className="text-sm underline hover:opacity-70" style={{ color: '#1B2B4B' }}>{isAr ? 'عرض الملف PDF' : 'Open PDF'}</a>
-                    </div>
-                  ) : (
-                    <img src={image} alt="invoice" className="w-full max-h-48 object-contain" />
-                  )}
-                  <button type="button" onClick={() => { setImage(null); setImageType('image'); }}
-                    className="absolute top-2 end-2 bg-red-500 text-white rounded-full p-0.5 hover:bg-red-600">
-                    <X size={14} />
-                  </button>
-                </div>
-              ) : (
-                <button type="button" onClick={() => fileRef.current.click()} disabled={uploading}
-                  className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-border rounded-lg py-4 text-sm text-muted-foreground hover:border-gold hover:text-foreground transition-colors">
-                  <ImagePlus size={18} style={{ color: '#C9A84C' }} />
-                  {uploading ? t('uploading') : t('uploadInvoice')}
-                </button>
-              )}
+              <AttachmentsField value={image || ''} onChange={v => { setImage(v || null); if (v) setErrors(p => ({ ...p, image: false })); }} onUploadingChange={setUploading} />
             </div>
           </div>
           <DialogFooter className="gap-2">

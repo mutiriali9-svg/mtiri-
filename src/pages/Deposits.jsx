@@ -1,11 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { base44, supabase, uploadFile } from '@/api/base44Client';
+import { base44, supabase } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useLang } from '@/lib/LanguageContext';
 import { logActivity } from '@/utils/activityLogger';
 import {
-  ShieldCheck, Plus, Trash2, Search, X, Upload, FileImage,
+  ShieldCheck, Plus, Trash2, Search, FileImage,
   Building2, Home, AlertTriangle, CheckCircle2, FileCheck2, Banknote, Layers, MinusCircle, RotateCcw,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -20,6 +20,9 @@ import {
   DEDUCTION_DESTINATIONS, destLabel, destColor,
 } from '@/utils/settlementCalc';
 import { showDueMonths } from '@/utils/dueMonths';
+import { firstAttachment } from '@/utils/attachments';
+import AttachmentsField from '@/components/AttachmentsField';
+import AttachmentsGallery from '@/components/AttachmentsGallery';
 
 const DEDUCT_RED = '#E63946';
 const moveColor = (dest) => (dest === 'tenant_return' ? destColor(dest) : DEDUCT_RED);
@@ -263,20 +266,6 @@ export default function Deposits() {
       );
     } finally {
       setSaving(false);
-    }
-  };
-
-  const handleUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploading(true);
-    try {
-      const { file_url } = await uploadFile(file);
-      setReceiptUrl(file_url);
-    } catch {
-      setInlineError(t('تعذّر رفع الملف', 'Upload failed'));
-    } finally {
-      setUploading(false);
     }
   };
 
@@ -717,7 +706,7 @@ export default function Deposits() {
                     <td className="py-2.5 px-3 text-xs font-mono" style={{ color: '#94A3B8', textAlign: 'start' }} dir="ltr">
                       {x.receipt_number || '-'}
                       {x.receipt_image_url && (
-                        <a href={x.receipt_image_url} target="_blank" rel="noopener noreferrer"
+                        <a href={firstAttachment(x.receipt_image_url)} target="_blank" rel="noopener noreferrer"
                           className="block mt-0.5" style={{ color: '#C9A84C' }}>
                           <FileImage size={13} />
                         </a>
@@ -780,13 +769,7 @@ export default function Deposits() {
                 ))}
               </div>
 
-              {viewItem.receipt_image_url && (
-                <a href={viewItem.receipt_image_url} target="_blank" rel="noopener noreferrer"
-                  className="flex items-center gap-2 rounded-xl border p-3 text-sm" style={{ borderColor: '#E2E8F0', color: '#1B2B4B' }}>
-                  <FileImage size={18} style={{ color: '#C9A84C' }} />
-                  {t('عرض السند المرفق', 'View attached voucher')}
-                </a>
-              )}
+              <AttachmentsGallery value={viewItem.receipt_image_url} label={t('السند المرفق', 'Attached voucher')} />
 
               {viewItem.source === 'unit' && (
                 <p className="text-[11px] font-medium rounded-xl px-3 py-2.5"
@@ -924,25 +907,7 @@ export default function Deposits() {
 
               <div className="space-y-1">
                 <Label className="text-xs font-semibold text-muted-foreground">{t('سند الاستلام', 'Receipt')}</Label>
-                {receiptUrl ? (
-                  <div className="flex items-center justify-between rounded-xl border p-3" style={{ borderColor: '#E2E8F0' }}>
-                    <a href={receiptUrl} target="_blank" rel="noopener noreferrer"
-                      className="flex items-center gap-2 text-sm" style={{ color: '#1B2B4B' }}>
-                      <FileImage size={16} style={{ color: '#C9A84C' }} />
-                      {t('تم الرفع', 'Uploaded')}
-                    </a>
-                    <button onClick={() => setReceiptUrl('')} style={{ color: '#E63946' }}><X size={14} /></button>
-                  </div>
-                ) : (
-                  <label className="w-full flex items-center justify-center gap-2 py-3 border-2 border-dashed rounded-xl cursor-pointer"
-                    style={{ borderColor: 'rgba(201,168,76,0.4)', minHeight: 44 }}>
-                    <Upload size={15} style={{ color: '#C9A84C' }} />
-                    <span className="text-xs" style={{ color: '#C9A84C' }}>
-                      {uploading ? t('جاري الرفع...', 'Uploading...') : t('إرفاق سند (اختياري)', 'Attach (optional)')}
-                    </span>
-                    <input type="file" accept="image/*,.pdf" className="hidden" onChange={handleUpload} />
-                  </label>
-                )}
+                <AttachmentsField value={receiptUrl} onChange={setReceiptUrl} onUploadingChange={setUploading} />
               </div>
 
               {form.method === 'cheque' && (
@@ -1050,14 +1015,7 @@ export default function Deposits() {
                   </div>
                 </div>
 
-                {dedView.receipt_image_url && (
-                  <a href={dedView.receipt_image_url} target="_blank" rel="noopener noreferrer"
-                    className="flex items-center justify-center gap-2 w-full rounded-xl border py-3 text-xs font-bold"
-                    style={{ borderColor: 'rgba(201,168,76,0.45)', color: '#C9A84C', minHeight: 44 }}>
-                    <FileImage size={15} />
-                    {t('فتح المرفق', 'Open attachment')}
-                  </a>
-                )}
+                <AttachmentsGallery value={dedView.receipt_image_url} label={t('المرفق', 'Attachment')} />
 
                 <Button variant="outline" onClick={() => setDedView(null)} className="w-full" style={{ minHeight: 44 }}>
                   {t('إغلاق', 'Close')}
@@ -1269,29 +1227,7 @@ export default function Deposits() {
                   <Label className="text-xs font-semibold text-muted-foreground">
                     {ded.mode === 'return' ? t('سند الاستلام', 'Handover receipt') : t('الإيصال / الفاتورة', 'Receipt / Invoice')}
                   </Label>
-                  {receiptUrl ? (
-                    <div className="flex items-center justify-between rounded-xl border p-3" style={{ borderColor: '#E2E8F0' }}>
-                      <a href={receiptUrl} target="_blank" rel="noopener noreferrer"
-                        className="flex items-center gap-2 text-sm" style={{ color: '#1B2B4B' }}>
-                        <FileImage size={16} style={{ color: '#C9A84C' }} />
-                        {t('تم الرفع', 'Uploaded')}
-                      </a>
-                      <button onClick={() => setReceiptUrl('')} style={{ color: '#E63946' }}><X size={14} /></button>
-                    </div>
-                  ) : (
-                    <label className="w-full flex items-center justify-center gap-2 py-3 border-2 border-dashed rounded-xl cursor-pointer"
-                      style={{ borderColor: 'rgba(201,168,76,0.4)', minHeight: 44 }}>
-                      <Upload size={15} style={{ color: '#C9A84C' }} />
-                      <span className="text-xs" style={{ color: '#C9A84C' }}>
-                        {uploading
-                          ? t('جاري الرفع...', 'Uploading...')
-                          : ded.mode === 'return'
-                            ? t('إرفاق سند استلام موقَّع من المستأجر', 'Attach a receipt signed by the tenant')
-                            : t('إرفاق فاتورة التصليح أو الإيصال', 'Attach the repair invoice or receipt')}
-                      </span>
-                      <input type="file" accept="image/*,.pdf" className="hidden" onChange={handleUpload} />
-                    </label>
-                  )}
+                  <AttachmentsField value={receiptUrl} onChange={setReceiptUrl} onUploadingChange={setUploading} />
                 </div>
 
                 <div className="rounded-xl px-3 py-2.5 flex items-center justify-between"

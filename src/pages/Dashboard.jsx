@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom';
 import { useLang } from '@/lib/LanguageContext';
 import {
   TrendingUp, Building2, CreditCard, Receipt,
-  CheckCircle2, CalendarRange, FileText
+  CheckCircle2, CalendarRange
 } from 'lucide-react';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter
@@ -22,6 +22,7 @@ import usePullToRefresh from '@/hooks/usePullToRefresh';
 import PullRefreshIndicator from '@/components/PullRefreshIndicator';
 import { useAuth } from '@/lib/AuthContext';
 import { showDueMonths } from '@/utils/dueMonths';
+import AttachmentsGallery from '@/components/AttachmentsGallery';
 
 
 const MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -435,18 +436,8 @@ export default function Dashboard() {
                 </div>
               )}
               {viewPayment.receipt_image_url && (
-                <div className="col-span-2 space-y-1.5">
-                  <p className="text-xs text-muted-foreground font-medium">{isAr ? 'صورة الإيصال' : 'Receipt'}</p>
-                  <div className="rounded-lg border border-border overflow-hidden">
-                    {viewPayment.receipt_image_url.toLowerCase().endsWith('.pdf') ? (
-                      <div className="flex items-center gap-3 p-3 bg-muted">
-                        <FileText size={20} style={{ color: '#C9A84C' }} />
-                        <a href={viewPayment.receipt_image_url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium underline" style={{ color: '#1B2B4B' }}>{isAr ? 'عرض ملف PDF' : 'View PDF'}</a>
-                      </div>
-                    ) : (
-                      <img src={viewPayment.receipt_image_url} alt="receipt" className="w-full max-h-48 object-contain p-2 bg-muted" />
-                    )}
-                  </div>
+                <div className="col-span-2">
+                  <AttachmentsGallery value={viewPayment.receipt_image_url} label={isAr ? 'صورة الإيصال' : 'Receipt'} />
                 </div>
               )}
             </div>
@@ -506,20 +497,8 @@ export default function Dashboard() {
                 </div>
               )}
               {viewExpense.invoice_image_url && (
-                <div className="col-span-2 space-y-1.5">
-                  <p className="text-xs text-muted-foreground font-medium">{isAr ? 'صورة الفاتورة' : 'Invoice'}</p>
-                  <div className="rounded-lg border border-border overflow-hidden">
-                    {viewExpense.invoice_image_url.toLowerCase().endsWith('.pdf') ? (
-                      <div className="flex items-center gap-3 p-3 bg-muted">
-                        <FileText size={20} style={{ color: '#C9A84C' }} />
-                        <a href={viewExpense.invoice_image_url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium underline" style={{ color: '#1B2B4B' }}>{isAr ? 'عرض ملف PDF' : 'View PDF'}</a>
-                      </div>
-                    ) : (
-                      <a href={viewExpense.invoice_image_url} target="_blank" rel="noopener noreferrer">
-                        <img src={viewExpense.invoice_image_url} alt="receipt" className="w-full max-h-48 object-contain p-2 bg-muted hover:opacity-90 transition-opacity" />
-                      </a>
-                    )}
-                  </div>
+                <div className="col-span-2">
+                  <AttachmentsGallery value={viewExpense.invoice_image_url} label={isAr ? 'صورة الفاتورة' : 'Invoice'} />
                 </div>
               )}
             </div>

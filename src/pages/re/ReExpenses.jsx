@@ -1,11 +1,13 @@
-import { useState, useEffect, useRef } from 'react';
-import { base44, uploadFile } from '@/api/base44Client';
+import { useState, useEffect } from 'react';
+import { base44 } from '@/api/base44Client';
 import PageHeader from '@/components/PageHeader';
 import { useAuth } from '@/lib/AuthContext';
 import { useLang } from '@/lib/LanguageContext';
 import { logActivity } from '@/utils/activityLogger';
-import { Plus, Search, Edit2, Trash2, ChevronLeft, ChevronRight, ImagePlus, X, FileImage } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, ChevronLeft, ChevronRight, FileImage } from 'lucide-react';
 import ConfirmDialog from '@/components/ConfirmDialog';
+import AttachmentsField from '@/components/AttachmentsField';
+import AttachmentsGallery from '@/components/AttachmentsGallery';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -32,11 +34,9 @@ export default function ReExpenses() {
   const [form, setForm] = useState(emptyExpense);
   const [saving, setSaving] = useState(false);
   const [image, setImage] = useState(null);
-  const [imageType, setImageType] = useState('image');
   const [uploading, setUploading] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [viewItem, setViewItem] = useState(null);
-  const fileRef = useRef();
   const { user } = useAuth();
   const { toast } = useToast();
   const { t, lang } = useLang();
@@ -53,15 +53,6 @@ export default function ReExpenses() {
     marketing: t('marketing'), insurance: t('insurance'), savings: t('savings_cat'), other: t('other_cat')
   };
 
-  const handleImageUpload = async (file) => {
-    if (!file) return;
-    setUploading(true);
-    setImageType(file.type === 'application/pdf' ? 'pdf' : 'image');
-    const { file_url } = await uploadFile(file);
-    setImage(file_url);
-    setUploading(false);
-  };
-
   const fetchData = () => {
     setLoading(true);
     base44.entities.ReExpense.list('-expense_date').then(data => { setExpenses(data); setLoading(false); });
@@ -71,8 +62,8 @@ export default function ReExpenses() {
 
   useEffect(() => { setCurrentPage(1); }, [search, catFilter, yearFilter]);
 
-  const openAdd = () => { setEditItem(null); setForm(emptyExpense); setImage(null); setImageType('image'); setDialogOpen(true); };
-  const openEdit = (e) => { setEditItem(e); setForm({ ...emptyExpense, ...e }); setImage(e.invoice_image_url || null); setImageType(e.invoice_image_url?.toLowerCase().endsWith('.pdf') ? 'pdf' : 'image'); setDialogOpen(true); };
+  const openAdd = () => { setEditItem(null); setForm(emptyExpense); setImage(null); setDialogOpen(true); };
+  const openEdit = (e) => { setEditItem(e); setForm({ ...emptyExpense, ...e }); setImage(e.invoice_image_url || null); setDialogOpen(true); };
 
   const handleSave = async () => {
     setSaving(true);
@@ -319,30 +310,7 @@ export default function ReExpenses() {
             <div className="sm:col-span-2 space-y-1.5"><Label>{t('notes')}</Label><Input value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} /></div>
             <div className="sm:col-span-2 space-y-1.5">
               <Label>{t('invoiceImage')}</Label>
-              <input ref={fileRef} type="file" accept="image/*,application/pdf" className="hidden"
-                onChange={e => handleImageUpload(e.target.files[0])} />
-              {image ? (
-                <div className="relative w-full rounded-lg overflow-hidden border border-border bg-muted p-3">
-                  {imageType === 'pdf' ? (
-                    <div className="flex items-center gap-2 py-2">
-                      <FileImage size={20} style={{ color: '#C9A84C' }} />
-                      <a href={image} target="_blank" rel="noopener noreferrer" className="text-sm underline hover:opacity-70" style={{ color: '#1B2B4B' }}>{isAr ? 'عرض الملف PDF' : 'Open PDF'}</a>
-                    </div>
-                  ) : (
-                    <img src={image} alt="invoice" className="w-full max-h-48 object-contain" />
-                  )}
-                  <button type="button" onClick={() => { setImage(null); setImageType('image'); }}
-                    className="absolute top-2 end-2 bg-red-500 text-white rounded-full p-0.5 hover:bg-red-600">
-                    <X size={14} />
-                  </button>
-                </div>
-              ) : (
-                <button type="button" onClick={() => fileRef.current.click()} disabled={uploading}
-                  className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-border rounded-lg py-4 text-sm text-muted-foreground hover:border-gold hover:text-foreground transition-colors min-h-[44px]">
-                  <ImagePlus size={18} style={{ color: '#C9A84C' }} />
-                  {uploading ? t('uploading') : t('uploadInvoice')}
-                </button>
-              )}
+              <AttachmentsField value={image || ''} onChange={v => setImage(v || null)} onUploadingChange={setUploading} />
             </div>
           </div>
           <DialogFooter className="gap-2">
@@ -384,21 +352,7 @@ export default function ReExpenses() {
                   </div>
                 )}
               </div>
-              {viewItem.invoice_image_url && (
-                <div className="space-y-1.5">
-                  <p className="text-xs text-muted-foreground font-medium">{t('invoiceImage')}</p>
-                  <div className="rounded-lg border border-border overflow-hidden">
-                    {viewItem.invoice_image_url.toLowerCase().endsWith('.pdf') ? (
-                      <div className="flex items-center gap-3 p-3 bg-muted">
-                        <FileImage size={22} style={{ color: '#C9A84C' }} />
-                        <a href={viewItem.invoice_image_url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium underline" style={{ color: '#1B2B4B' }}>{isAr ? 'عرض ملف PDF' : 'Open PDF'}</a>
-                      </div>
-                    ) : (
-                      <img src={viewItem.invoice_image_url} alt="invoice" className="w-full max-h-64 object-contain p-2 bg-muted" />
-                    )}
-                  </div>
-                </div>
-              )}
+              <AttachmentsGallery value={viewItem.invoice_image_url} label={t('invoiceImage')} />
             </div>
           )}
           <DialogFooter className="gap-2">

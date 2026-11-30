@@ -1,24 +1,26 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { base44, uploadFile } from '@/api/base44Client';
+import { base44 } from '@/api/base44Client';
 import { useLang } from '@/lib/LanguageContext';
 import PhoneInput from '@/components/PhoneInput';
+import AttachmentsField from '@/components/AttachmentsField';
 import DueMonthsPicker from '@/components/DueMonthsPicker';
 import { useContractArchive, ContractArchiveSection } from '@/components/ContractArchive';
 import { hasContract, renewalDraft, listContractArchive } from '@/utils/contractArchive';
 import { exitPaymentName, splitWithCarryOver } from '@/utils/contractPeriods';
 import { rentPosition } from '@/utils/rentPosition';
+import { getAlertState } from '@/utils/alertAccrual';
+import { alertCredit } from '@/utils/unitAlert';
 import { monthLabel, showDueMonths } from '@/utils/dueMonths';
 import { formatPhone } from '@/utils/phone';
 import { useAuth } from '@/lib/AuthContext';
-import { Building2, Calendar, Phone, Receipt, Filter, Edit2, Upload, X, FileImage, Loader2 } from 'lucide-react';
+import { Building2, Calendar, Phone, Receipt, Filter, Edit2 } from 'lucide-react';
 import { differenceInDays, parseISO, isValid } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { useRef } from 'react';
 
 const emptyUnit = {
   unit_number: '', tenant_name: '', nationality: '', annual_rent: '',
@@ -30,6 +32,7 @@ export default function UnitDetails() {
   const { unitNumber } = useParams();
   const [unit, setUnit] = useState(null);
   const [payments, setPayments] = useState([]);
+  const [alerts, setAlerts] = useState([]);
   const [archives, setArchives] = useState([]);
   const [loading, setLoading] = useState(true);
   const [dateFrom, setDateFrom] = useState('');
@@ -39,8 +42,6 @@ export default function UnitDetails() {
   const [form, setForm] = useState(emptyUnit);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
-  const [uploadingContract, setUploadingContract] = useState(false);
-  const contractFileRef = useRef(null);
   // Payment edit
   const [editPaymentOpen, setEditPaymentOpen] = useState(false);
   const [editingPayment, setEditingPayment] = useState(null);
@@ -71,6 +72,9 @@ export default function UnitDetails() {
 
   useEffect(() => {
   const decodedUnit = decodeURIComponent(unitNumber);
+  base44.entities.PaymentAlert.filter({ unit_number: decodedUnit })
+    .then(rows => setAlerts((rows || []).filter(a => (a.property_type || 'qarya') === 'qarya' && a.status !== 'paid')))
+    .catch(() => setAlerts([]));
   Promise.all([
     base44.entities.Unit.filter({ unit_number: decodedUnit }),
     base44.entities.Payment.list('-payment_date', 500),
@@ -106,14 +110,6 @@ export default function UnitDetails() {
       expire: () => navigate(`/units?expire=${encodeURIComponent(unit.unit_number)}`),
       correct: () => openUnitForm('correct', unit),
     });
-  };
-
-  const handleContractUpload = async (file) => {
-    if (!file) return;
-    setUploadingContract(true);
-    const { file_url } = await uploadFile(file);
-    setForm(p => ({ ...p, contract_image_url: file_url }));
-    setUploadingContract(false);
   };
 
   const handleSave = async () => {
@@ -175,9 +171,27 @@ export default function UnitDetails() {
     exitPaymentName, unit?.tenant_name).current;
 
   const totalPaid = current.filter(p => p.status === 'paid').reduce((s, p) => s + (p.amount || 0), 0);
+  const unitAlert = [...alerts].sort((a, b) => String(b.alert_date || '').localeCompare(String(a.alert_date || '')))[0] || null;
+  const todayKey = new Date().toISOString().split('T')[0];
   const position = unit?.tenant_name
     ? rentPosition({ unit, payments: current, exitDate: new Date().toISOString().split('T')[0] })
     : { ok: false };
+  const alertState = unitAlert ? getAlertState(unitAlert) : null;
+  const unpaid = unitAlert
+    ? (unitAlert.alert_date && unitAlert.alert_date <= todayKey && alertState.remaining > 0
+      ? { text: '', amount: Math.round(alertState.remaining * 100) / 100 }
+      : null)
+    : (position.ok && position.gaps.length > 0
+      ? {
+        text: position.gaps.length <= 3
+          ? position.gaps.map(m => monthLabel(m, isAr)).join(isAr ? '، ' : ', ')
+          : (isAr ? `${position.gaps.length} ${position.gaps.length <= 10 ? 'أشهر' : 'شهراً'}` : `${position.gaps.length} months`),
+        amount: position.gapsTotal,
+      }
+      : null);
+  const credit = unpaid ? 0 : unitAlert
+    ? alertCredit(unitAlert, alertState.paid, todayKey)
+    : (position.ok ? position.aheadTotal : 0);
 
   const availableYears = [...new Set(current.map(p => p.payment_date?.substring(0, 4)).filter(Boolean))].sort((a, b) => b - a);
 
@@ -286,9 +300,15 @@ export default function UnitDetails() {
           <div className="bg-white card-bevel rounded-xl p-4">
             <p className="text-xs text-muted-foreground">{isAr ? 'مسدَّد حتى' : 'Paid up to'}</p>
             <p className="text-sm font-bold mt-1" style={{ color: '#1B2B4B' }}>{monthLabel(position.paidTo, isAr)}</p>
-            {position.owed > 0 && (
+            {unpaid && (
               <p className="text-[11px] font-semibold mt-1" style={{ color: '#E63946' }}>
-                {isAr ? `مستحق حتى اليوم ${position.owed.toLocaleString()} د.إ` : `Accrued to date ${position.owed.toLocaleString()} AED`}
+                {isAr ? 'متأخر عن السداد' : 'Overdue'}{unpaid.text ? `: ${unpaid.text}` : ''}
+                {` · ${unpaid.amount.toLocaleString()} ${isAr ? 'د.إ' : 'AED'}`}
+              </p>
+            )}
+            {credit > 0 && (
+              <p className="text-[11px] font-semibold mt-1" style={{ color: '#2A9D8F' }}>
+                {isAr ? 'رصيد مدفوع مقدماً' : 'Prepaid balance'}{` · ${credit.toLocaleString()} ${isAr ? 'د.إ' : 'AED'}`}
               </p>
             )}
           </div>
@@ -621,23 +641,7 @@ export default function UnitDetails() {
             </div>
             <div className="sm:col-span-2 space-y-1.5">
               <Label className="text-sm">{isAr ? 'صورة العقد' : 'Contract Image'}</Label>
-              <div className="flex items-center gap-3">
-                <input ref={contractFileRef} type="file" accept="image/*,application/pdf" className="hidden" onChange={e => handleContractUpload(e.target.files[0])} />
-                <Button type="button" variant="outline" size="sm" onClick={() => contractFileRef.current?.click()} disabled={uploadingContract} className="gap-2">
-                  {uploadingContract ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
-                  {uploadingContract ? (isAr ? 'جاري الرفع...' : 'Uploading...') : (isAr ? 'رفع صورة العقد' : 'Upload Contract')}
-                </Button>
-                {form.contract_image_url && (
-                  <div className="flex items-center gap-2">
-                    <a href={form.contract_image_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs hover:underline" style={{ color: '#1B2B4B' }}>
-                      <FileImage size={14} /> {isAr ? 'عرض العقد' : 'View Contract'}
-                    </a>
-                    <button type="button" onClick={() => setForm(p => ({ ...p, contract_image_url: '' }))} className="text-destructive hover:opacity-70">
-                      <X size={14} />
-                    </button>
-                  </div>
-                )}
-              </div>
+              <AttachmentsField value={form.contract_image_url || ''} onChange={v => setForm(p => ({ ...p, contract_image_url: v }))} />
             </div>
           </div>
           {saveError && (

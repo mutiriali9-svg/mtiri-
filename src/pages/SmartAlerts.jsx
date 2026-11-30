@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { base44, uploadFile } from '@/api/base44Client';
+import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useLang } from '@/lib/LanguageContext';
 import { logActivity } from '@/utils/activityLogger';
@@ -17,6 +17,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { differenceInDays, parseISO, isValid } from 'date-fns';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import DueMonthsPicker from '@/components/DueMonthsPicker';
+import AttachmentsField from '@/components/AttachmentsField';
+import AttachmentsGallery from '@/components/AttachmentsGallery';
 import {
   PAYMENT_PLANS, getNextDateFromPlan,
   paidAheadLabel, applyAlertPayment, getAccrued, getAlertState,
@@ -68,6 +70,7 @@ export default function SmartAlerts() {
   const { user } = useAuth();
   const { lang } = useLang();
   const navigate = useNavigate();
+  const unitPath = (a) => `${a?.property_type === 'real_estate' ? '/re-units' : '/units'}/${encodeURIComponent(a?.unit_number || '')}`;
   const isAdmin = user?.role === 'admin';
   const isDataEntry = user?.role === 'data_entry';
   const isInvestor = user?.role === 'investor';
@@ -245,24 +248,6 @@ export default function SmartAlerts() {
     setReceiptUploaded(false);
     setPaymentError('');
     setJustPaid(null);
-  };
-
-  const handleReceiptUpload = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    setReceiptUploading(true);
-    try {
-      const { file_url } = await uploadFile(file);
-      setPaymentInput(p => ({ ...p, receipt_url: file_url }));
-      setReceiptUploaded(true);
-      setPaymentError('');
-      setTimeout(() => setReceiptUploaded(false), 3000);
-    } catch (err) {
-      setPaymentError(t('فشل رفع الإيصال: ', 'Receipt upload failed: ') + (err?.message || ''));
-    } finally {
-      setReceiptUploading(false);
-      e.target.value = '';
-    }
   };
 
   const handleDataEntryPaid = async () => {
@@ -565,7 +550,8 @@ export default function SmartAlerts() {
               const planObj = PAYMENT_PLANS.find(p => p.value === (a.payment_plan || 'monthly'));
               const planLabel = planObj?.label[lang] || planObj?.label.ar;
               return (
-                <div key={a.id} className="rounded-xl px-3 py-2.5 bg-white border" style={{ borderColor: '#FECACA' }}>
+                <div key={a.id} onClick={() => navigate(unitPath(a))} title={t('فتح صفحة الوحدة', 'Open the unit page')}
+                  className="rounded-xl px-3 py-2.5 bg-white border cursor-pointer hover:shadow-md transition-shadow" style={{ borderColor: '#FECACA' }}>
                   {/* السطر الأول: الوحدة والمستأجر والوقت */}
                   <div className="flex items-center gap-2 flex-wrap mb-2">
                     <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: '#E63946' }} />
@@ -587,7 +573,7 @@ export default function SmartAlerts() {
 
                     {/* أزرار العمل */}
                     {(isAdmin || isDataEntry) && (
-                      <div className="flex items-center gap-2 ms-auto">
+                      <div className="flex items-center gap-2 ms-auto" onClick={e => e.stopPropagation()}>
                         <Button size="sm" onClick={() => openPaymentModal(a)}
                           className="text-xs h-7 gap-1"
                           style={{ backgroundColor: '#2A9D8F' }}>
@@ -886,7 +872,7 @@ export default function SmartAlerts() {
                       <Edit2 size={14} /> {t('تعديل', 'Edit')}
                     </Button>
                   )}
-                  <Button className="w-full gap-1" variant="outline" onClick={() => { setViewAlert(null); navigate(`/units/${viewAlert.unit_number}`); }}>
+                  <Button className="w-full gap-1" variant="outline" onClick={() => { setViewAlert(null); navigate(unitPath(viewAlert)); }}>
                     🏠 {t('صفحة الوحدة', 'Unit Page')}
                   </Button>
                 </div>
@@ -922,15 +908,9 @@ export default function SmartAlerts() {
                   </div>
                 ))}
               </div>
-              {unitDetailModal.contract_image_url && (
-                <a href={unitDetailModal.contract_image_url} target="_blank" rel="noopener noreferrer"
-                  className="flex items-center gap-2 text-xs font-medium px-3 py-2 rounded-lg border hover:bg-muted transition-colors"
-                  style={{ color: '#1B2B4B' }}>
-                  📄 {t('عرض صورة العقد', 'View Contract')}
-                </a>
-              )}
+              <AttachmentsGallery value={unitDetailModal.contract_image_url} label={t('عرض صورة العقد', 'View Contract')} />
               <Button
-                onClick={() => { setUnitDetailModal(null); navigate(`/units/${unitDetailModal.unit_number}`); }}
+                onClick={() => { setUnitDetailModal(null); navigate(unitPath(unitDetailModal)); }}
                 className="w-full gap-2"
                 style={{ backgroundColor: '#1B2B4B' }}>
                 {t('صفحة الوحدة', 'Unit Page')}
@@ -1130,29 +1110,12 @@ export default function SmartAlerts() {
                   <Label className="text-sm font-semibold">
                     {isAdmin ? t('رفع الإيصال (اختياري)', 'Upload Receipt (optional)') : t('رفع الإيصال *', 'Upload Receipt *')}
                   </Label>
-                  {receiptUploading ? (
-                    <div className="flex items-center justify-center gap-2 py-3 border-2 border-dashed rounded-xl" style={{ borderColor: '#C9A84C' }}>
-                      <div className="w-4 h-4 border-2 rounded-full animate-spin" style={{ borderColor: '#C9A84C', borderTopColor: 'transparent' }} />
-                      <span className="text-xs text-muted-foreground">{t('جاري الرفع...', 'Uploading...')}</span>
-                    </div>
-                  ) : paymentInput.receipt_url ? (
-                    <div className="relative">
-                      <img src={paymentInput.receipt_url} alt={isAr ? 'إيصال' : 'Receipt'} className="w-full max-h-48 object-contain rounded-xl border border-border" />
-                      <button type="button" onClick={() => setPaymentInput(p => ({ ...p, receipt_url: '' }))}
-                        className="absolute top-2 end-2 bg-red-500 text-white rounded-full p-0.5">
-                        <X size={14} />
-                      </button>
-                    </div>
-                  ) : (
-                    <label className="flex items-center justify-center w-full px-4 py-2.5 border-2 border-dashed rounded-xl cursor-pointer transition-all"
-                      style={{ borderColor: 'rgba(201,168,76,0.3)' }}>
-                      <input type="file" accept="image/*,.pdf" onChange={handleReceiptUpload} className="hidden" />
-                      <div className="flex items-center gap-2">
-                        <Upload size={14} style={{ color: '#C9A84C' }} />
-                        <span className="text-xs" style={{ color: '#C9A84C' }}>{t('انقر لرفع الإيصال', 'Click to upload receipt')}</span>
-                      </div>
-                    </label>
-                  )}
+                  <AttachmentsField
+                    value={paymentInput.receipt_url}
+                    onChange={v => { setPaymentInput(p => ({ ...p, receipt_url: v })); setPaymentError(''); }}
+                    onUploadingChange={setReceiptUploading}
+                    kind="proof"
+                  />
                   {paymentInput.receipt_url && (
                     <p className="text-[10px] font-medium" style={{ color: '#E63946' }}>
                       ⚠️ {t('راجع الإيصال قبل الحفظ — لا يمكن تعديل الدفعة أو إيصالها لاحقاً', 'Review the receipt before saving — the payment and its receipt cannot be changed later')}

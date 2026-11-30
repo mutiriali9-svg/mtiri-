@@ -2,10 +2,11 @@ import { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useLang } from '@/lib/LanguageContext';
-import { Bell, CreditCard, Receipt, X, Image, FileText, Calendar, Hash, Building2, User, ShieldCheck, RotateCcw, MinusCircle } from 'lucide-react';
+import { Bell, CreditCard, Receipt, X, FileText, Calendar, Hash, Building2, User, ShieldCheck, RotateCcw, MinusCircle } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { showDueMonths } from '@/utils/dueMonths';
+import AttachmentsGallery from '@/components/AttachmentsGallery';
 
 const categoryLabels = {
   ar: { maintenance: 'صيانة', salary: 'رواتب', utilities: 'مرافق', equipment: 'معدات', cleaning: 'نظافة', admin: 'إدارة', marketing: 'تسويق', insurance: 'تأمين', savings: 'ادخار', other: 'أخرى' },
@@ -28,6 +29,11 @@ const TYPE_META = {
 };
 
 const metaOf = (type) => TYPE_META[type] || TYPE_META.expense;
+
+const dayText = (d) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || ''));
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
+};
 
 const itemDate = (item) =>
   item.payment_date || item.expense_date || item.refund_date || item.received_date || item.deduction_date || null;
@@ -145,7 +151,7 @@ export default function Notifications() {
                       <p className="font-semibold text-xs truncate" style={{ color: '#1B2B4B' }}>{label}</p>
                       <span className="text-[9px] font-bold px-1 py-0.5 rounded-full shrink-0" style={{ backgroundColor: isRe ? 'rgba(201,168,76,0.15)' : 'rgba(168,178,192,0.15)', color: isRe ? '#C9A84C' : '#6B7280' }}>{tag}</span>
                     </div>
-                    <p className="text-[11px] text-muted-foreground">{date ? new Date(date).toLocaleDateString() : ''}</p>
+                    <p className="text-[11px] text-muted-foreground">{dayText(date)}</p>
                   </div>
                   <p className="font-bold text-xs shrink-0 whitespace-nowrap" style={{ color }}>{(n.amount || 0).toLocaleString()} <span className="text-[10px] font-normal text-muted-foreground">AED</span></p>
                 </div>
@@ -188,7 +194,7 @@ export default function Notifications() {
                       <>
                         {item.tenant_name && <Row icon={<User size={13}/>} label={isAr ? 'المستأجر' : 'Tenant'} value={item.tenant_name} />}
                         {item.unit_number && <Row icon={<Building2 size={13}/>} label={isAr ? 'رقم الوحدة' : 'Unit'} value={item.unit_number} />}
-                        {item.payment_date && <Row icon={<Calendar size={13}/>} label={isAr ? 'تاريخ الدفع' : 'Payment Date'} value={new Date(item.payment_date).toLocaleDateString()} />}
+                        {item.payment_date && <Row icon={<Calendar size={13}/>} label={isAr ? 'تاريخ الدفع' : 'Payment Date'} value={dayText(item.payment_date)} />}
                         {item.due_months && <Row icon={<FileText size={13}/>} label={isAr ? 'مستحق لشهر' : 'Due Months'} value={showDueMonths(item.due_months, isAr)} />}
                         {item.payment_method && <Row icon={<CreditCard size={13}/>} label={isAr ? 'طريقة الدفع' : 'Method'} value={payLabels[item.payment_method] || item.payment_method} />}
                         {item.receipt_number && <Row icon={<Hash size={13}/>} label={isAr ? 'رقم الإيصال' : 'Receipt No.'} value={item.receipt_number} />}
@@ -198,7 +204,7 @@ export default function Notifications() {
                       <>
                         {item.description && <Row icon={<FileText size={13}/>} label={isAr ? 'الوصف' : 'Description'} value={item.description} />}
                         {item.reason && <Row icon={<FileText size={13}/>} label={isAr ? 'السبب' : 'Reason'} value={item.reason} />}
-                        {itemDate(item) && <Row icon={<Calendar size={13}/>} label={isAr ? 'التاريخ' : 'Date'} value={new Date(itemDate(item)).toLocaleDateString()} />}
+                        {itemDate(item) && <Row icon={<Calendar size={13}/>} label={isAr ? 'التاريخ' : 'Date'} value={dayText(itemDate(item))} />}
                         {item.category && <Row icon={<FileText size={13}/>} label={isAr ? 'التصنيف' : 'Category'} value={(categoryLabels[lang]||categoryLabels.ar)[item.category] || item.category} />}
                         {item.unit_number && <Row icon={<Building2 size={13}/>} label={isAr ? 'رقم الوحدة' : 'Unit'} value={item.unit_number} />}
                         {item.tenant_name && <Row icon={<User size={13}/>} label={isAr ? 'المستأجر' : 'Tenant'} value={item.tenant_name} />}
@@ -212,21 +218,7 @@ export default function Notifications() {
                   </div>
 
                   {/* Receipt/Invoice image */}
-                  {imageUrl && (
-                    <div className="space-y-2">
-                      <p className="text-[11px] font-semibold text-muted-foreground flex items-center gap-1">
-                        <Image size={12} />{isAr ? 'المرفق' : 'Attachment'}
-                      </p>
-                      <div className="rounded-lg overflow-hidden border border-border">
-                        <img src={imageUrl} alt="attachment" className="w-full object-contain max-h-48" onError={e => { e.target.style.display = 'none'; }} />
-                      </div>
-                      <a href={imageUrl} target="_blank" rel="noopener noreferrer"
-                        className="flex items-center justify-center gap-1.5 w-full py-2 rounded-lg text-xs font-semibold"
-                        style={{ backgroundColor: bgTint, color }}>
-                        <Image size={13} />{isAr ? 'فتح بالحجم الكامل' : 'Open Full Size'}
-                      </a>
-                    </div>
-                  )}
+                  <AttachmentsGallery value={imageUrl} label={isAr ? 'المرفق' : 'Attachment'} />
                 </div>
 
                 <div className="flex gap-2 mt-4">
